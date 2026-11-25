@@ -3,6 +3,7 @@ export const units = [
     id: '1',
     label: 'Unidad 1',
     slug: 'unidad-1',
+    accordionTitle: 'Interés simple',
     cards: [
       {
         slug: 'interes-simple',
@@ -23,6 +24,20 @@ export const units = [
         title: 'Descuento simple',
         description: 'Se calcula sobre el valor nominal para obtener el valor actual.',
         icon: 'tag',
+        accent: 'sky',
+      },
+      {
+        slug: 'ecuaciones-equivalentes',
+        title: 'Ecuaciones equivalentes',
+        description: 'Dos tasas son equivalentes cuando producen el mismo resultado en el mismo plazo.',
+        icon: 'exchange',
+        accent: 'emerald',
+      },
+      {
+        slug: 'ecuaciones-de-valor',
+        title: 'Ecuaciones de valor',
+        description: 'Compará obligaciones y pagos en distintas fechas usando una fecha focal.',
+        icon: 'scale',
         accent: 'sky',
       },
     ],

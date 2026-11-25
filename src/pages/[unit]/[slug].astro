@@ -36,9 +36,12 @@ const isSimpleInterest = card.slug === 'interes-simple';
 const isCompoundInterest = content?.illustration === 'compound';
 const isDiscount = content?.illustration === 'discount';
 
-const conceptTitle = content ? `¿Qué es el ${card.title.toLowerCase()}?` : '';
+const conceptTitle = content
+  ? (content.conceptTitle ?? `¿Qué es el ${card.title.toLowerCase()}?`)
+  : '';
 const formulaTitle = content
-  ? `${content.formulas ? 'Fórmulas' : 'Fórmula'} del ${card.title.toLowerCase()}`
+  ? (content.formulaTitle ??
+    `${content.formulas ? 'Fórmulas' : 'Fórmula'} del ${card.title.toLowerCase()}`)
   : '';
 const formulas = content
   ? (content.formulas ??

@@ -225,4 +225,156 @@ export const topicContent = {
     figureLabel: 'El valor efectivo es menor que el valor nominal; la diferencia es el descuento',
     illustration: 'discount',
   },
+  'ecuaciones-equivalentes': {
+    lead: 'Dos tasas son equivalentes cuando, aplicadas al mismo capital y al mismo plazo, producen el mismo monto final.',
+    conceptTitle: '¿Qué son las ecuaciones equivalentes?',
+    formulaTitle: 'Fórmulas de las ecuaciones equivalentes',
+    whatIs: [
+      'Una ecuación equivalente es otra forma de escribir la misma relación financiera. Al despejar o convertir una tasa, el resultado debe representar el mismo costo o rendimiento: si cambia el monto final, la ecuación no es equivalente.',
+      'En interés simple las tasas equivalentes son proporcionales: se multiplica o divide por la cantidad de períodos del año. En interés compuesto la equivalencia es multiplicativa: se comparan los factores (1 + i) elevados a la cantidad de capitalizaciones. También se puede pasar de una tasa de descuento a una tasa de interés, y viceversa, con el mismo plazo.',
+    ],
+    example:
+      'Un 12% nominal anual capitalizable por mes equivale a 1% mensual y a una TEA de (1 + 0,01)^12 − 1 = 12,68%.',
+    formula: {
+      expression: 'TEA = (1 + j/m)^m − 1',
+      note: 'La tasa efectiva anual reúne el efecto de capitalizar m veces por año. Es la referencia para comparar tasas con distintas frecuencias.',
+    },
+    formulas: [
+      {
+        title: 'Tasa proporcional (simple)',
+        expression: 'i anual = i del período · m',
+        note: 'En interés simple las tasas equivalentes son proporcionales. Si la tasa es mensual, se multiplica por 12; si es trimestral, por 4.',
+      },
+      {
+        title: 'Tasa efectiva anual',
+        expression: 'TEA = (1 + i)^m − 1',
+        note: 'Convierte la tasa de cada período de capitalización en la tasa anual efectiva.',
+      },
+      {
+        title: 'Tasa del período desde la TEA',
+        expression: 'i = (1 + TEA)^(1/m) − 1',
+        note: 'Es la operación inversa: permite pasar de la TEA a la tasa de cada período de capitalización.',
+      },
+      {
+        title: 'Tasa nominal a efectiva',
+        expression: 'TEA = (1 + j/m)^m − 1',
+        note: 'Primero se divide la tasa nominal entre m y luego se capitaliza. La tasa nominal sola no sirve para comparar operaciones.',
+      },
+      {
+        title: 'Equivalencia descuento–interés',
+        expression: 'i = d ÷ (1 − d · n)   y   d = i ÷ (1 + i · n)',
+        note: 'Permiten pasar de una tasa de descuento a la tasa de interés equivalente, y viceversa, para un mismo plazo n.',
+      },
+    ],
+    symbols: [
+      {
+        symbol: 'i',
+        name: 'Tasa de interés por período',
+        description: 'La tasa que se aplica en cada período de capitalización, expresada en decimal. Por ejemplo, 1% mensual = 0,01.',
+      },
+      {
+        symbol: 'TEA',
+        name: 'Tasa efectiva anual',
+        description: 'La tasa anual real, que incluye el efecto de capitalizar los intereses m veces por año.',
+      },
+      {
+        symbol: 'j',
+        name: 'Tasa nominal anual',
+        description: 'La tasa anual anunciada sin considerar la capitalización. Se divide entre m para obtener la tasa de cada período: j/m.',
+      },
+      {
+        symbol: 'm',
+        name: 'Capitalizaciones por año',
+        description: 'La cantidad de veces que los intereses se incorporan al capital en un año: 12 mensual, 4 trimestral, 2 semestral, etc.',
+      },
+      {
+        symbol: 'd',
+        name: 'Tasa de descuento',
+        description: 'La tasa que se aplica sobre el valor nominal en el descuento comercial. Se usa para convertirla en la tasa de interés equivalente.',
+      },
+      {
+        symbol: 'n',
+        name: 'Tiempo',
+        description: 'El plazo de la operación, expresado en la misma unidad que la tasa. En la equivalencia descuento–interés debe ser el mismo para ambas tasas.',
+      },
+    ],
+    figureLabel: 'Dos tasas equivalentes producen el mismo monto final en el mismo plazo',
+    illustration: 'linear',
+  },
+  'ecuaciones-de-valor': {
+    lead: 'Cuando hay varios pagos u obligaciones en fechas distintas, se trasladan a una fecha focal para compararlos o reemplazarlos por un pago único.',
+    conceptTitle: '¿Qué son las ecuaciones de valor?',
+    formulaTitle: 'Fórmulas de las ecuaciones de valor',
+    whatIs: [
+      'Una ecuación de valor es una igualdad que compara obligaciones y pagos ubicados en momentos diferentes. Para resolverla se elige una fecha focal y se traslada cada importe hasta ese momento: los que vencen antes se capitalizan y los que vencen después se descuentan.',
+      'La igualdad se plantea como suma de obligaciones trasladadas = suma de pagos trasladados. Si hay una incógnita, se despeja después de aplicar el factor correspondiente. Es la herramienta habitual para refinanciar deudas, comparar ofertas o calcular el saldo de una cuenta.',
+    ],
+    example:
+      'Con una tasa simple del 10% anual y fecha focal hoy, $1.100 a un año y $1.050 a seis meses equivalen a $2.000 hoy: 1.100 ÷ 1,10 + 1.050 ÷ 1,05 = 1.000 + 1.000.',
+    formula: {
+      expression: 'Σ obligaciones = Σ pagos',
+      note: 'Todos los importes se comparan en la misma fecha focal. La igualdad permite despejar el pago único, el saldo o la tasa.',
+    },
+    formulas: [
+      {
+        title: 'Ecuación de valor',
+        expression: 'Σ obligaciones = Σ pagos',
+        note: 'Se plantea en la fecha focal. Cada lado reúne los importes trasladados con el factor que corresponda.',
+      },
+      {
+        title: 'Traslado hacia adelante (simple)',
+        expression: 'M = C · (1 + i · n)',
+        note: 'Se usa cuando el importe vence antes de la fecha focal y hay que capitalizarlo.',
+      },
+      {
+        title: 'Traslado hacia atrás (simple)',
+        expression: 'C = M ÷ (1 + i · n)',
+        note: 'Se usa cuando el importe vence después de la fecha focal y hay que descontarlo.',
+      },
+      {
+        title: 'Traslado hacia adelante (compuesto)',
+        expression: 'M = C · (1 + i)ⁿ',
+        note: 'Con capitalización, el factor se eleva a la cantidad de períodos entre la fecha del importe y la fecha focal.',
+      },
+      {
+        title: 'Traslado hacia atrás (compuesto)',
+        expression: 'C = M ÷ (1 + i)ⁿ',
+        note: 'Es el valor presente del importe en la fecha focal cuando la tasa es compuesta.',
+      },
+    ],
+    symbols: [
+      {
+        symbol: 'Σ',
+        name: 'Sumatoria',
+        description: 'Indica que se suman todos los importes trasladados a la fecha focal.',
+      },
+      {
+        symbol: 'M',
+        name: 'Monto o valor futuro',
+        description: 'El importe llevado hacia adelante hasta la fecha focal.',
+      },
+      {
+        symbol: 'C',
+        name: 'Capital o valor actual',
+        description: 'El importe llevado hacia atrás hasta la fecha focal.',
+      },
+      {
+        symbol: 'i',
+        name: 'Tasa de interés',
+        description: 'La tasa que se usa para trasladar los importes. Debe estar en la misma unidad que el tiempo.',
+      },
+      {
+        symbol: 'n',
+        name: 'Tiempo',
+        description: 'La cantidad de períodos entre la fecha de cada importe y la fecha focal.',
+      },
+      {
+        symbol: 'FF',
+        name: 'Fecha focal',
+        description: 'El momento elegido para comparar todos los importes. Puede ser hoy, el vencimiento de una deuda o cualquier otra fecha.',
+      },
+    ],
+    figureLabel: 'Los importes se trasladan a una fecha focal para poder compararlos',
+    illustration: 'linear',
+  },
 };
