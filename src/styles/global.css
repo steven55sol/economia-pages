@@ -2,6 +2,7 @@
 
 @theme {
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --color-paper: #f3f6f2;
   --color-ink: #10231c;
   --color-ochre: #b7791f;

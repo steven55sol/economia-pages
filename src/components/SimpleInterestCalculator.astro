@@ -935,13 +935,26 @@ const fieldValue = (value, options) => {
     updateCharts,
   } from '../scripts/simple-interest-charts.js';
   import { renderFinancialTimeline } from '../scripts/financial-timeline.js';
+  import {
+    createErrorManager,
+    panelIsVisible as isPanelVisible,
+    readFieldValue as readInputFieldValue,
+    renderInputSummary,
+    renderStepsList,
+    renderTable,
+    setFieldValue as setInputFieldValue,
+    updateChartEmptyState as toggleChartEmptyState,
+  } from '../scripts/calculator-ui.js';
   import { simpleInterestExercises } from '../data/exercises.js';
 
   const root = document.querySelector('[data-simple-interest-calculator]');
 
   if (root) {
     const exercises = simpleInterestExercises;
-    const initialExercise = exercises[0] ?? null;
+    const initialExerciseId = root.dataset.initialExercise || exercises[0]?.id;
+    const forcedTitle = root.dataset.exerciseTitle || null;
+    const initialExercise =
+      exercises.find((exercise) => exercise.id === initialExerciseId) ?? exercises[0] ?? null;
 
     const form = root.querySelector('[data-calculator-form]');
     const exerciseSelect = root.querySelector('[data-exercise-select]');
@@ -1085,9 +1098,7 @@ const fieldValue = (value, options) => {
     }
 
     function readFieldValue(fieldName) {
-      const field = fields[fieldName];
-      if (!field) return '';
-      return field.dataset.preciseValue ?? field.value;
+      return readInputFieldValue(fields[fieldName]);
     }
 
     function getFormValues() {
@@ -1122,7 +1133,7 @@ const fieldValue = (value, options) => {
     };
     const rateResultOptions = {
       minimumFractionDigits: 0,
-      maximumFractionDigits: 1,
+      maximumFractionDigits: 2,
     };
     const timeResultOptions = {
       minimumFractionDigits: 0,
@@ -1134,27 +1145,8 @@ const fieldValue = (value, options) => {
     };
 
     function setFieldValue(fieldName, value, options) {
-      const field = fields[fieldName];
-      if (!field) return;
-
-      if (value === null || value === undefined || value === '') {
-        field.value = '';
-        delete field.dataset.preciseValue;
-        return;
-      }
-
-      const parsed = typeof value === 'number' ? value : parseNumber(value);
-      if (Number.isFinite(parsed)) {
-        field.value = formatInputNumber(
-          parsed,
-          options ?? (moneyFields.has(fieldName) ? moneyInputOptions : undefined)
-        );
-        field.dataset.preciseValue = String(parsed).replace('.', ',');
-        return;
-      }
-
-      field.value = String(value);
-      delete field.dataset.preciseValue;
+      const defaultOptions = moneyFields.has(fieldName) ? moneyInputOptions : undefined;
+      setInputFieldValue(fields[fieldName], value, options ?? defaultOptions);
     }
 
     function setFields(values) {
@@ -1194,60 +1186,13 @@ const fieldValue = (value, options) => {
       });
     }
 
-    function clearFieldError(fieldName) {
-      const errorElement = errorElements[fieldName];
-      if (errorElement) {
-        errorElement.textContent = '';
-        errorElement.hidden = true;
-      }
-
-      const input = fields[fieldName];
-      if (input) input.removeAttribute('aria-invalid');
-
-      const box = targetBoxes[fieldName];
-      if (box) box.dataset.invalid = 'false';
-    }
-
-    function clearErrors() {
-      Object.keys(errorElements).forEach(clearFieldError);
-      errorSummary.hidden = true;
-      errorList.replaceChildren();
-    }
-
-    function showErrors(errors) {
-      clearErrors();
-      const messages = [];
-
-      Object.entries(errors).forEach(([fieldName, message]) => {
-        const errorElement = errorElements[fieldName];
-        if (errorElement) {
-          errorElement.textContent = message;
-          errorElement.hidden = false;
-        }
-
-        const input = fields[fieldName];
-        if (input) input.setAttribute('aria-invalid', 'true');
-
-        const box = targetBoxes[fieldName];
-        if (box) box.dataset.invalid = 'true';
-
-        messages.push(message);
-      });
-
-      if (messages.length === 0) return;
-
-      errorList.replaceChildren(
-        ...messages.map((message) => {
-          const item = document.createElement('li');
-          item.textContent = message;
-          return item;
-        })
-      );
-      errorSummary.hidden = false;
-
-      const firstInvalid = Object.keys(errors).find((fieldName) => fields[fieldName]);
-      if (firstInvalid) fields[firstInvalid].focus();
-    }
+    const { clearFieldError, clearErrors, showErrors } = createErrorManager({
+      fields,
+      targetBoxes,
+      errorElements,
+      errorSummary,
+      errorList,
+    });
 
     function showStale() {
       if (!state.hasCalculated) return;
@@ -1297,7 +1242,7 @@ const fieldValue = (value, options) => {
 
       if (Number.isFinite(i) && i > 0) {
         const annual = toAnnualRate(i, rateType, yearDays);
-        conversionRate.textContent = `${formatPercent(i, state.target === 'i' ? 1 : 2)} ${RATE_TYPES[rateType].label} = ${formatNumber(annual, 6)} anual.`;
+        conversionRate.textContent = `${formatPercent(i, 2)} ${RATE_TYPES[rateType].label} = ${formatNumber(annual, 6)} anual.`;
       } else {
         conversionRate.textContent = 'Ingresá una tasa para ver la conversión.';
       }
@@ -1328,27 +1273,18 @@ const fieldValue = (value, options) => {
       formulaExpression.textContent = result.formula.expression;
       formulaSubstitution.textContent = result.formula.substitution;
 
-      stepsList.replaceChildren(
-        ...result.steps.map((step) => {
-          const item = document.createElement('li');
-          item.textContent = step;
-          if (step.startsWith('Resultado:')) {
-            item.className = 'font-semibold text-ink';
-          }
-          return item;
-        })
-      );
+      renderStepsList(stepsList, result.steps);
 
       const dataRows = [
         ['Interés', formatMoney(result.summary.interest)],
         ['Capital inicial', formatMoney(result.summary.capital)],
         ['Monto total', formatMoney(result.summary.total)],
-        ['Tasa', `${formatPercent(result.values.i, result.target === 'i' ? 1 : 2)} ${rateLabel}`],
+        ['Tasa', `${formatPercent(result.values.i, 2)} ${rateLabel}`],
         ['Tiempo', `${formatNumber(result.values.n, 4)} ${timeLabel}`],
         ['Base de días', `${result.yearDays} días`],
         ['Tiempo en años', `${formatNumber(result.conversions.nYears, 4)} años`],
         ['Tiempo en días', `${formatNumber(result.conversions.nDays, 2)} días`],
-        ['Tasa anual equivalente', formatPercent(result.conversions.iAnnual * 100, result.target === 'i' ? 1 : 2)],
+        ['Tasa anual equivalente', formatPercent(result.conversions.iAnnual * 100, 2)],
         ['Tasa anual decimal', formatNumber(result.conversions.iAnnual, 6)],
       ];
 
@@ -1359,20 +1295,7 @@ const fieldValue = (value, options) => {
         ]);
       }
 
-      inputSummary.replaceChildren(
-        ...dataRows.map(([term, description]) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-baseline justify-between gap-3 border-b border-slate-100 pb-1.5';
-          const dt = document.createElement('dt');
-          dt.className = 'shrink-0 text-slate-500';
-          dt.textContent = term;
-          const dd = document.createElement('dd');
-          dd.className = 'text-right font-medium tabular-nums text-ink';
-          dd.textContent = description;
-          row.append(dt, dd);
-          return row;
-        })
-      );
+      renderInputSummary(inputSummary, dataRows);
 
       results.hidden = false;
       resultsEmpty.hidden = true;
@@ -1380,41 +1303,7 @@ const fieldValue = (value, options) => {
     }
 
     function updateChartEmptyState(showEmpty) {
-      root.querySelectorAll('[data-chart-empty]').forEach((element) => {
-        element.hidden = !showEmpty;
-      });
-      root.querySelectorAll('[data-chart-content]').forEach((element) => {
-        element.hidden = showEmpty;
-      });
-    }
-
-    function renderTable(container, headers, rows) {
-      container.replaceChildren();
-      const table = document.createElement('table');
-      table.className = 'w-full text-left text-xs';
-      const thead = document.createElement('thead');
-      const headRow = document.createElement('tr');
-      headers.forEach((header) => {
-        const th = document.createElement('th');
-        th.className = 'border-b border-slate-200 pb-2 font-semibold text-slate-600';
-        th.scope = 'col';
-        th.textContent = header;
-        headRow.append(th);
-      });
-      thead.append(headRow);
-      const tbody = document.createElement('tbody');
-      rows.forEach((row) => {
-        const tr = document.createElement('tr');
-        row.forEach((cell) => {
-          const td = document.createElement('td');
-          td.className = 'border-b border-slate-100 py-2 text-slate-600';
-          td.textContent = cell;
-          tr.append(td);
-        });
-        tbody.append(tr);
-      });
-      table.append(thead, tbody);
-      container.append(table);
+      toggleChartEmptyState(root, showEmpty);
     }
 
     function renderChartTables(result) {
@@ -1451,8 +1340,7 @@ const fieldValue = (value, options) => {
     }
 
     function panelIsVisible() {
-      const panel = root.closest('[data-tab-panel]');
-      return !panel || !panel.hidden;
+      return isPanelVisible(root);
     }
 
     function ensureCharts() {
@@ -1555,13 +1443,13 @@ const fieldValue = (value, options) => {
     }
 
     function syncExerciseSelect(presetId) {
-      if (presetId) exerciseSelect.value = presetId;
+      if (exerciseSelect && presetId) exerciseSelect.value = presetId;
     }
 
     function snapshotFromExercise(exercise) {
       return {
         presetId: exercise.id,
-        title: exercise.title,
+        title: forcedTitle ?? exercise.title,
         statement: exercise.statement,
         note: exercise.note ?? null,
         mode: exercise.mode === 'focal' ? 'focal' : 'normal',
@@ -1946,16 +1834,7 @@ const fieldValue = (value, options) => {
         })
       );
 
-      focalSteps.replaceChildren(
-        ...result.steps.map((step) => {
-          const item = document.createElement('li');
-          item.textContent = step;
-          if (step.startsWith('Resultado:')) {
-            item.className = 'font-semibold text-ink';
-          }
-          return item;
-        })
-      );
+      renderStepsList(focalSteps, result.steps);
 
       renderFocalMovementTable(result);
 
@@ -2070,9 +1949,11 @@ const fieldValue = (value, options) => {
       });
     });
 
-    exerciseSelect.addEventListener('change', () => {
-      loadExerciseById(exerciseSelect.value);
-    });
+    if (exerciseSelect) {
+      exerciseSelect.addEventListener('change', () => {
+        loadExerciseById(exerciseSelect.value);
+      });
+    }
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -2180,16 +2061,11 @@ const fieldValue = (value, options) => {
       });
     });
 
-    const initialSnapshot = initialExercise
-      ? snapshotFromExercise(initialExercise)
-      : null;
-
     setMode('normal');
 
-    if (initialSnapshot) {
-      state.baseline = initialSnapshot;
-      applySnapshot(initialSnapshot);
-      setChartTab('composition');
+    if (initialExercise) {
+      loadExerciseById(initialExercise.id);
+      if (state.mode === 'normal') setChartTab('composition');
     } else {
       updateChartEmptyState(true);
       updateConversions();

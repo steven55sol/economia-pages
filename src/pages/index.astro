@@ -1,28 +1,15 @@
 ---
-import Header from '../components/Header.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
 import Catalog from '../components/Catalog.astro';
-import '../styles/global.css';
 ---
 
-<!doctype html>
-<html lang="es">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" href="/logo.png" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<meta
-			name="description"
-			content="Apuntes y ejercicios de economía y matemática financiera."
-		/>
-		<title>Economía App | Unidad 1</title>
-	</head>
-	<body class="min-h-screen bg-[#fbfcfa] text-slate-900 antialiased">
-		<Header />
-		<Hero />
-		<main>
-			<Catalog />
-		</main>
-	</body>
-</html>
+<BaseLayout
+  title="Economía App | Unidad 1"
+  description="Apuntes y ejercicios de economía y matemática financiera."
+>
+  <Hero />
+  <main>
+    <Catalog />
+  </main>
+</BaseLayout>

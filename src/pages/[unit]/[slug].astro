@@ -1,8 +1,8 @@
 ---
-import Header from '../../components/Header.astro';
-import '../../styles/global.css';
+import BaseLayout from '../../layouts/BaseLayout.astro';
 import { units } from '../../data/catalog.js';
 import { topicContent } from '../../data/topics.js';
+import { exerciseUnits } from '../../data/exercise-catalog.js';
 
 export function getStaticPaths() {
   return units.flatMap((unit) =>
@@ -16,6 +16,9 @@ export function getStaticPaths() {
 const { unit, card } = Astro.props;
 const content = topicContent[card.slug];
 const otherTopics = unit.cards.filter((item) => item.slug !== card.slug);
+const topicExercises = (exerciseUnits[unit.id] ?? []).filter(
+  (exercise) => exercise.topicId === card.slug
+);
 
 const banners = {
   ochre: 'border-[#e7dcc6] bg-[#fdf9f0]',
@@ -91,21 +94,8 @@ const compoundSeries = (() => {
 const curveEndY = isCompoundInterest ? 32 : 48;
 ---
 
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="generator" content={Astro.generator} />
-    <meta name="description" content={card.description} />
-    <title>{card.title} | Economía App</title>
-  </head>
-  <body class="min-h-screen bg-[#fbfcfa] text-slate-900 antialiased">
-    <Header />
-
-    <main class="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+<BaseLayout title={`${card.title} | Economía App`} description={card.description}>
+  <main class="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
       <nav aria-label="Migas de pan" class="text-sm text-slate-500">
         <a
           href="/#catalogo"
@@ -394,51 +384,84 @@ const curveEndY = isCompoundInterest ? 32 : 48;
 
         <aside
           aria-labelledby="otros-temas"
-          class="lg:sticky lg:top-24 lg:col-span-1 lg:self-start"
+          class="space-y-8 lg:sticky lg:top-24 lg:col-span-1 lg:self-start"
         >
-          <h2 id="otros-temas" class="text-sm font-semibold text-slate-900">
-            Otros temas de la unidad
-          </h2>
-
-          {otherTopics.length > 0 ? (
-            <ul class="mt-4 space-y-1">
-              {otherTopics.map((topic) => (
-                <li>
-                  <a
-                    href={`/${unit.slug}/${topic.slug}`}
-                    class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 transition hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                  >
-                    <span
-                      class:list={[
-                        'h-1.5 w-1.5 shrink-0 rounded-full',
-                        dots[topic.accent],
-                      ]}
-                      aria-hidden="true"
-                    />
-                    <span class="flex-1">{topic.title}</span>
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.75"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500"
-                      aria-hidden="true"
+          {topicExercises.length > 0 && (
+            <div class="rounded-2xl border border-[#d3e5d9] bg-white p-5">
+              <h2 class="text-sm font-semibold text-slate-900">
+                Ejercicios de este tema
+              </h2>
+              <ul class="mt-3 space-y-1.5">
+                {topicExercises.map((exercise) => (
+                  <li>
+                    <a
+                      href={exercise.href}
+                      class="group flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
                     >
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p class="mt-4 text-sm text-slate-500">
-              Es el único tema de esta unidad por ahora.
-            </p>
+                      <span class="font-medium">{exercise.title}</span>
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700"
+                        aria-hidden="true"
+                      >
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
+
+          <div>
+            <h2 id="otros-temas" class="text-sm font-semibold text-slate-900">
+              Otros temas de la unidad
+            </h2>
+
+            {otherTopics.length > 0 ? (
+              <ul class="mt-4 space-y-1">
+                {otherTopics.map((topic) => (
+                  <li>
+                    <a
+                      href={`/${unit.slug}/${topic.slug}`}
+                      class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 transition hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                    >
+                      <span
+                        class:list={[
+                          'h-1.5 w-1.5 shrink-0 rounded-full',
+                          dots[topic.accent],
+                        ]}
+                        aria-hidden="true"
+                      />
+                      <span class="flex-1">{topic.title}</span>
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500"
+                        aria-hidden="true"
+                      >
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="mt-4 text-sm text-slate-500">
+                Es el único tema de esta unidad por ahora.
+              </p>
+            )}
+          </div>
         </aside>
       </div>
     </main>
-  </body>
-</html>
+</BaseLayout>

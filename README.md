@@ -1,43 +1,85 @@
-# Astro Starter Kit: Minimal
+# Economía App
 
-```sh
-pnpm create astro@latest -- --template minimal
+Aplicación web de economía financiera construida con Astro.
+
+## Descripción
+
+Plataforma educativa de matemáticas financieras que incluye:
+
+- **Teoría interactiva** por tema (interés simple, compuesto, descuento, anualidades, gradientes…)
+- **Calculadoras financieras** con pasos de resolución y gráficos
+- **Ejercicios guiados** con precarga automática de datos y navegación prev/next
+
+## Stack tecnológico
+
+| Tecnología | Versión | Rol |
+|---|---|---|
+| [Astro](https://astro.build) | `^7.4.7` | Framework SSG |
+| Tailwind CSS | `^4.3.5` | Estilos (clases utilitarias) |
+| chart.js | `^4.6.1` | Gráficos financieros |
+| JavaScript puro | — | Interactividad (sin framework de UI) |
+| pnpm | — | Gestor de paquetes |
+
+## Instalación
+
+```bash
+pnpm install
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Scripts
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+```bash
+pnpm dev       # Servidor de desarrollo (http://localhost:4321)
+pnpm build     # Build de producción → dist/
+pnpm preview   # Previsualizar el build
+pnpm test      # Tests unitarios (node --test)
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Estructura
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+```
+src/
+├── components/     # Componentes .astro reutilizables
+│   ├── Header.astro
+│   ├── Catalog.astro
+│   ├── Hero.astro
+│   ├── SimpleInterestCalculator.astro
+│   ├── CompoundInterestCalculator.astro
+│   └── DiscountCalculator.astro
+├── data/           # Datos estáticos: catálogo, ejercicios, temas
+├── layouts/
+│   └── BaseLayout.astro
+├── pages/
+│   ├── index.astro
+│   └── [unit]/
+│       ├── [slug].astro              # Páginas de teoría
+│       └── ejercicios/
+│           └── [slug].astro          # Ejercicios individuales con calculadora
+├── scripts/        # Motores de cálculo, gráficos y utilidades
+│   ├── finance-utils.js
+│   ├── simple-interest.js
+│   ├── compound-interest.js
+│   ├── discount.js
+│   └── tests/                        # Tests unitarios (node --test)
+└── styles/
+    └── global.css  # Tokens de diseño (@theme)
+```
 
-Any static assets, like images, can be placed in the `public/` directory.
+## Rutas generadas (SSG)
 
-## 🧞 Commands
+| Ruta | Descripción |
+|---|---|
+| `/` | Página principal con catálogo de temas |
+| `/unidad-1/<slug>` | Página de teoría por tema |
+| `/unidad-1/ejercicios/ejercicio-<n>` | Ejercicio individual (1–16) |
 
-All commands are run from the root of the project, from a terminal:
+## Tests
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `pnpm install`             | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
+Los tests están en `src/scripts/tests/` y usan `node:test` nativo (sin dependencias extra):
 
-## 👀 Want to learn more?
+```bash
+pnpm test
+# → 16 tests, 0 failing
+```
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Cobertura: `solveExercise` (interés simple), `solveCompound` (interés compuesto), `solveDiscount` (descuento simple).

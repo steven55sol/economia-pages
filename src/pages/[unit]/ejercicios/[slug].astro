@@ -1,0 +1,114 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SimpleInterestCalculator from '../../../components/SimpleInterestCalculator.astro';
+import CompoundInterestCalculator from '../../../components/CompoundInterestCalculator.astro';
+import DiscountCalculator from '../../../components/DiscountCalculator.astro';
+import { units } from '../../../data/catalog.js';
+import { exerciseUnits } from '../../../data/exercise-catalog.js';
+
+export function getStaticPaths() {
+  return units.flatMap((unit) => {
+    const list = exerciseUnits[unit.id] ?? [];
+
+    return list.map((exercise, index) => ({
+      params: { unit: unit.slug, slug: exercise.slug },
+      props: {
+        unit,
+        exercise,
+        prevExercise: index > 0 ? list[index - 1] : null,
+        nextExercise: index < list.length - 1 ? list[index + 1] : null,
+      },
+    }));
+  });
+}
+
+const { unit, exercise, prevExercise, nextExercise } = Astro.props;
+const topicHref = `/${unit.slug}/${exercise.topicId}`;
+---
+
+<BaseLayout
+  title={`${exercise.title} · ${exercise.topic} | Economía App`}
+  description={exercise.statement}
+>
+  <main class="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+    <nav aria-label="Migas de pan" class="flex flex-wrap items-center gap-y-1 text-sm text-slate-500">
+      <a
+        href="/#catalogo"
+        class="rounded transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+      >
+        Catálogo
+      </a>
+      <span class="mx-2 text-slate-300" aria-hidden="true">/</span>
+      <span class="text-slate-600">{unit.label}</span>
+      <span class="mx-2 text-slate-300" aria-hidden="true">/</span>
+      <a
+        href={topicHref}
+        class="rounded transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+      >
+        {exercise.topic}
+      </a>
+      <span class="mx-2 text-slate-300" aria-hidden="true">/</span>
+      <span class="font-medium text-slate-800">{exercise.title}</span>
+    </nav>
+
+    <div class="mt-8">
+      {exercise.page === 'interes-simple' && (
+        <SimpleInterestCalculator
+          exerciseId={exercise.id}
+          exerciseTitle={exercise.title}
+          showSelector={false}
+        />
+      )}
+      {exercise.page === 'descuento-simple' && (
+        <DiscountCalculator
+          exerciseId={exercise.id}
+          exerciseTitle={exercise.title}
+          showSelector={false}
+        />
+      )}
+      {exercise.page === 'interes-compuesto' && (
+        <CompoundInterestCalculator
+          exerciseId={exercise.id}
+          exerciseTitle={exercise.title}
+          showSelector={false}
+        />
+      )}
+    </div>
+
+    <nav
+      aria-label="Navegación entre ejercicios"
+      class="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-8"
+    >
+      <div>
+        {prevExercise && (
+          <a
+            href={prevExercise.href}
+            class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          >
+            <span aria-hidden="true">&larr;</span>
+            <span>{prevExercise.title}</span>
+          </a>
+        )}
+      </div>
+
+      <a
+        href={topicHref}
+        class="text-sm font-semibold text-emerald-800 transition hover:text-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+      >
+        Ver teoría de {exercise.topic}
+      </a>
+
+      <div>
+        {nextExercise && (
+          <a
+            href={nextExercise.href}
+            class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          >
+            <span>{nextExercise.title}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        )}
+      </div>
+    </nav>
+  </main>
+</BaseLayout>

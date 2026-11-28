@@ -10,7 +10,13 @@ import {
 } from '../scripts/compound-interest.js';
 
 const exercises = compoundInterestExercises;
-const initialExercise = exercises[0];
+const {
+  exerciseId = null,
+  exerciseTitle = null,
+  showSelector = true,
+} = Astro.props;
+const initialExercise =
+  exercises.find((exercise) => exercise.id === exerciseId) ?? exercises[0];
 const initialTarget = initialExercise?.target ?? 'M';
 const initialYearDays = initialExercise?.yearDays ?? 360;
 const initialValues = initialExercise?.data ?? {};
@@ -43,7 +49,12 @@ const fieldValue = (value, options) => {
 };
 ---
 
-<section data-compound-interest-calculator class="text-slate-900">
+<section
+  data-compound-interest-calculator
+  data-initial-exercise={initialExercise?.id}
+  data-exercise-title={exerciseTitle ?? ''}
+  class="text-slate-900"
+>
   <header class="flex flex-col gap-5 border-b border-slate-200 pb-8 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <p class="flex items-center gap-2.5 text-sm font-semibold text-slate-700">
@@ -51,37 +62,39 @@ const fieldValue = (value, options) => {
         Ejercicios · Interés compuesto
       </p>
       <h2 data-exercise-heading class="mt-3 font-display text-3xl tracking-[-0.01em] text-ink sm:text-4xl">
-        {initialExercise?.title ?? 'Interés compuesto'}
+        {exerciseTitle ?? initialExercise?.title ?? 'Interés compuesto'}
       </h2>
     </div>
 
-    <label class="flex w-full flex-col gap-2 text-sm text-slate-600 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
-      <span class="whitespace-nowrap">Cambiar ejercicio</span>
-      <span class="relative block w-full sm:w-auto">
-        <select
-          data-exercise-select
-          class="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pr-9 pl-3 text-sm font-medium text-ink outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 sm:min-w-44"
-        >
-          {exercises.map((exercise) => (
-            <option value={exercise.id} selected={exercise.id === initialExercise?.id}>
-              {exercise.title}
-            </option>
-          ))}
-        </select>
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6"></path>
-        </svg>
-      </span>
-    </label>
+    {showSelector && (
+      <label class="flex w-full flex-col gap-2 text-sm text-slate-600 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+        <span class="whitespace-nowrap">Cambiar ejercicio</span>
+        <span class="relative block w-full sm:w-auto">
+          <select
+            data-exercise-select
+            class="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pr-9 pl-3 text-sm font-medium text-ink outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 sm:min-w-44"
+          >
+            {exercises.map((exercise) => (
+              <option value={exercise.id} selected={exercise.id === initialExercise?.id}>
+                {exercise.title}
+              </option>
+            ))}
+          </select>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </span>
+      </label>
+    )}
   </header>
 
   <div class="mt-6 rounded-2xl border border-[#d5e4ee] bg-[#f4f9fc] px-6 py-6 sm:px-8">
@@ -439,7 +452,10 @@ const fieldValue = (value, options) => {
 
   if (root) {
     const exercises = compoundInterestExercises;
-    const initialExercise = exercises[0] ?? null;
+    const initialExerciseId = root.dataset.initialExercise || exercises[0]?.id;
+    const forcedTitle = root.dataset.exerciseTitle || null;
+    const initialExercise =
+      exercises.find((exercise) => exercise.id === initialExerciseId) ?? exercises[0] ?? null;
 
     const form = root.querySelector('[data-calculator-form]');
     const exerciseSelect = root.querySelector('[data-exercise-select]');
@@ -962,13 +978,13 @@ const fieldValue = (value, options) => {
     }
 
     function syncExerciseSelect(presetId) {
-      if (presetId) exerciseSelect.value = presetId;
+      if (exerciseSelect && presetId) exerciseSelect.value = presetId;
     }
 
     function snapshotFromExercise(exercise) {
       return {
         presetId: exercise.id,
-        title: exercise.title,
+        title: forcedTitle ?? exercise.title,
         statement: exercise.statement,
         note: exercise.note ?? null,
         values: { ...exercise.data },
@@ -1066,9 +1082,11 @@ const fieldValue = (value, options) => {
       });
     });
 
-    exerciseSelect.addEventListener('change', () => {
-      loadExerciseById(exerciseSelect.value);
-    });
+    if (exerciseSelect) {
+      exerciseSelect.addEventListener('change', () => {
+        loadExerciseById(exerciseSelect.value);
+      });
+    }
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();

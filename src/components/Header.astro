@@ -1,11 +1,17 @@
 ---
 import { units } from '../data/catalog.js';
 
-const unit = units[0];
-const topics = unit.cards.map((card) => ({
-  label: card.title,
-  href: `/${unit.slug}/${card.slug}`,
-}));
+const menuUnits = units
+  .filter((unit) => unit.cards.length > 0)
+  .map((unit) => ({
+    id: unit.id,
+    label: unit.label,
+    panelId: `unidad-${unit.id}-panel`,
+    topics: unit.cards.map((card) => ({
+      label: card.title,
+      href: `/${unit.slug}/${card.slug}`,
+    })),
+  }));
 ---
 
 <header
@@ -17,17 +23,23 @@ const topics = unit.cards.map((card) => ({
       <!-- Logo + nombre -->
       <a
         href="/"
-        aria-label="Economía App, ir al inicio"
+        aria-label="Ingeniería Económica, ir al inicio"
         class="group flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
       >
         <span
-          class="grid h-9 w-9 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-105"
+          class="grid h-9 w-9 place-items-center overflow-hidden rounded-xl transition-transform duration-200 group-hover:scale-105"
         >
-          <img src="/logo.png" alt="Logo de la pagina">
+          <img
+            src="/logo.png"
+            alt="Logo de Ingeniería Económica"
+            width="36"
+            height="36"
+            class="h-9 w-9 object-contain"
+          />
         </span>
 
         <span class="flex items-baseline gap-1.5">
-          <span class="text-lg font-bold tracking-tight text-slate-900">Ingenieria Economica</span>
+          <span class="text-lg font-bold tracking-tight text-slate-900">Ingeniería Económica</span>
         </span>
       </a>
 
@@ -74,71 +86,74 @@ const topics = unit.cards.map((card) => ({
       aria-hidden="true"
       class="pointer-events-none invisible absolute left-4 right-4 top-full z-50 -translate-y-2 rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 transition-all duration-200 ease-out sm:left-6 sm:right-6 lg:left-auto lg:right-8 lg:w-80"
     >
-      <nav aria-label="Navegación principal">
-        <div>
-          <button
-            data-accordion-button
-            type="button"
-            aria-expanded="false"
-            aria-controls="unidad-1-panel"
-            class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-          >
-            <span class="flex items-center gap-2.5">
-              <span
-                class="grid h-6 w-6 place-items-center rounded-md bg-emerald-100 text-xs font-bold text-emerald-700"
+      <nav aria-label="Navegación principal" class="space-y-1">
+        {
+          menuUnits.map((unit) => (
+            <div data-accordion>
+              <button
+                data-accordion-button
+                type="button"
+                aria-expanded="false"
+                aria-controls={unit.panelId}
+                class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
-                1
-              </span>
-              Unidad 1
-            </span>
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="grid h-6 w-6 place-items-center rounded-md bg-emerald-100 text-xs font-bold text-emerald-700"
+                  >
+                    {unit.id}
+                  </span>
+                  {unit.label}
+                </span>
 
-            <svg
-              data-chevron
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300"
-              aria-hidden="true"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
+                <svg
+                  data-chevron
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
 
-          <div
-            id="unidad-1-panel"
-            data-accordion-panel
-            class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out"
-            inert
-          >
-            <div class="overflow-hidden">
-              <ul class="ml-6 mt-1 space-y-1 border-l border-slate-200 pb-1 pl-3">
-                {
-                  topics.map((topic) => (
-                    <li>
-                      <a
-                        href={topic.href}
-                        class="group flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                      >
-                        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 transition group-hover:bg-emerald-500" />
-                        {topic.label}
-                      </a>
-                    </li>
-                  ))
-                }
-              </ul>
+              <div
+                id={unit.panelId}
+                data-accordion-panel
+                class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out"
+                inert
+              >
+                <div class="overflow-hidden">
+                  <ul class="ml-6 mt-1 space-y-1 border-l border-slate-200 pb-1 pl-3">
+                    {
+                      unit.topics.map((topic) => (
+                        <li>
+                          <a
+                            href={topic.href}
+                            class="group flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                          >
+                            <span class="h-1.5 w-1.5 rounded-full bg-slate-300 transition group-hover:bg-emerald-500" />
+                            {topic.label}
+                          </a>
+                        </li>
+                      ))
+                    }
+                  </ul>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          ))
+        }
       </nav>
     </div>
   </div>
 </header>
 
 <script>
-  //@ts-nocheck
   const header = document.querySelector('[data-header]');
 
   if (header) {
@@ -146,9 +161,7 @@ const topics = unit.cards.map((card) => ({
     const menu = header.querySelector('[data-menu]');
     const iconOpen = header.querySelector('[data-icon-open]');
     const iconClose = header.querySelector('[data-icon-close]');
-    const accordionButton = header.querySelector('[data-accordion-button]');
-    const accordionPanel = header.querySelector('[data-accordion-panel]');
-    const chevron = header.querySelector('[data-chevron]');
+    const accordions = [...header.querySelectorAll('[data-accordion]')];
 
     const setMenu = (open) => {
       menuButton.setAttribute('aria-expanded', String(open));
@@ -169,20 +182,30 @@ const topics = unit.cards.map((card) => ({
       iconClose.classList.toggle('hidden', !open);
     };
 
-    const setAccordion = (open) => {
-      accordionButton.setAttribute('aria-expanded', String(open));
-      accordionPanel.classList.toggle('grid-rows-[1fr]', open);
-      accordionPanel.classList.toggle('grid-rows-[0fr]', !open);
-      accordionPanel.toggleAttribute('inert', !open);
-      chevron.classList.toggle('rotate-180', open);
+    const setAccordion = (accordion, open) => {
+      const button = accordion.querySelector('[data-accordion-button]');
+      const panel = accordion.querySelector('[data-accordion-panel]');
+      const chevron = accordion.querySelector('[data-chevron]');
+      if (!button || !panel) return;
+
+      button.setAttribute('aria-expanded', String(open));
+      panel.classList.toggle('grid-rows-[1fr]', open);
+      panel.classList.toggle('grid-rows-[0fr]', !open);
+      panel.toggleAttribute('inert', !open);
+      if (chevron) chevron.classList.toggle('rotate-180', open);
     };
 
     menuButton.addEventListener('click', () => {
       setMenu(menuButton.getAttribute('aria-expanded') !== 'true');
     });
 
-    accordionButton.addEventListener('click', () => {
-      setAccordion(accordionButton.getAttribute('aria-expanded') !== 'true');
+    accordions.forEach((accordion) => {
+      const button = accordion.querySelector('[data-accordion-button]');
+      if (!button) return;
+
+      button.addEventListener('click', () => {
+        setAccordion(accordion, button.getAttribute('aria-expanded') !== 'true');
+      });
     });
 
     menu.querySelectorAll('a').forEach((link) => {

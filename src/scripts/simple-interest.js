@@ -1,3 +1,39 @@
+import {
+  MOVEMENT_TYPES,
+  dateToIso,
+  daysBetween,
+  formatCompactMoney,
+  formatDate,
+  formatInputNumber,
+  formatMoney,
+  formatMoneyPrecise,
+  formatNumber,
+  formatPercent,
+  formatPlainNumber,
+  formatShortDate,
+  normalizeYearDays,
+  parseDateInput,
+  parseNumber,
+} from './finance-utils.js';
+
+export {
+  MOVEMENT_TYPES,
+  dateToIso,
+  daysBetween,
+  formatCompactMoney,
+  formatDate,
+  formatInputNumber,
+  formatMoney,
+  formatMoneyPrecise,
+  formatNumber,
+  formatPercent,
+  formatPlainNumber,
+  formatShortDate,
+  normalizeYearDays,
+  parseDateInput,
+  parseNumber,
+} from './finance-utils.js';
+
 export const TIME_UNITS = {
   dias: { label: 'días', singular: 'día', axis: 'días' },
   meses: { label: 'meses', singular: 'mes', axis: 'meses' },
@@ -17,66 +53,6 @@ export const TARGETS = {
   i: { label: 'Tasa de interés', field: 'i' },
   n: { label: 'Tiempo', field: 'n' },
 };
-
-const numberFormatter = (maximumFractionDigits, minimumFractionDigits = 0) =>
-  new Intl.NumberFormat('es-AR', {
-    maximumFractionDigits,
-    minimumFractionDigits,
-    useGrouping: true,
-  });
-
-const inputFormatters = new Map();
-
-function getInputFormatter(minimumFractionDigits, maximumFractionDigits) {
-  const key = `${minimumFractionDigits}:${maximumFractionDigits}`;
-
-  if (!inputFormatters.has(key)) {
-    inputFormatters.set(
-      key,
-      new Intl.NumberFormat('es-AR', {
-        minimumFractionDigits,
-        maximumFractionDigits,
-        useGrouping: true,
-      })
-    );
-  }
-
-  return inputFormatters.get(key);
-}
-
-const plainFormatter = new Intl.NumberFormat('es-AR', {
-  maximumFractionDigits: 6,
-  useGrouping: false,
-});
-
-const moneyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'USD',
-  currencyDisplay: 'symbol',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-export function parseNumber(value) {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
-  if (value === null || value === undefined) return NaN;
-
-  let raw = String(value).trim().replace(/\s/g, '');
-  if (!raw) return NaN;
-
-  if (raw.includes(',')) {
-    raw = raw.replace(/\./g, '').replace(',', '.');
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) {
-    raw = raw.replace(/\./g, '');
-  }
-
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : NaN;
-}
-
-export function normalizeYearDays(value) {
-  return Number(value) === 365 ? 365 : 360;
-}
 
 export function rateFactor(rateType) {
   switch (rateType) {
@@ -111,63 +87,6 @@ export function toAnnualRate(percent, rateType, yearDays) {
 
 export function fromAnnualRate(annualDecimal, rateType, yearDays) {
   return (annualDecimal / rateFactor(rateType)) * 100;
-}
-
-export function formatNumber(value, maximumFractionDigits = 2) {
-  if (!Number.isFinite(value)) return '—';
-  return numberFormatter(maximumFractionDigits).format(value);
-}
-
-export function formatMoney(value) {
-  if (!Number.isFinite(value)) return '—';
-  return moneyFormatter.format(value);
-}
-
-const moneyPreciseFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'USD',
-  currencyDisplay: 'symbol',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-export function formatMoneyPrecise(value) {
-  if (!Number.isFinite(value)) return '—';
-  return moneyPreciseFormatter.format(value);
-}
-
-export function formatPercent(value, maximumFractionDigits = 2) {
-  if (!Number.isFinite(value)) return '—';
-  return `${formatNumber(value, maximumFractionDigits)}%`;
-}
-
-export function formatInputNumber(
-  value,
-  { minimumFractionDigits = 0, maximumFractionDigits = 6 } = {}
-) {
-  if (!Number.isFinite(value)) return '';
-  return getInputFormatter(minimumFractionDigits, maximumFractionDigits).format(
-    value
-  );
-}
-
-export function formatPlainNumber(value) {
-  if (!Number.isFinite(value)) return '';
-  return plainFormatter.format(value);
-}
-
-export function formatCompactMoney(value) {
-  if (!Number.isFinite(value)) return '—';
-
-  const absolute = Math.abs(value);
-  if (absolute >= 1_000_000) return `$${formatNumber(value / 1_000_000, 1)} M`;
-
-  if (absolute >= 1_000) {
-    const thousands = value / 1_000;
-    return `$${formatNumber(thousands, Math.abs(thousands) >= 10 ? 0 : 1)} k`;
-  }
-
-  return `$${formatNumber(value, 0)}`;
 }
 
 function buildFormula({
@@ -213,7 +132,7 @@ function buildFormula({
     return {
       expression: 'i = I / (C × n)',
       substitution: `i anual = ${formatMoney(I)} / (${formatMoney(C)} × ${nYearsText}) = ${iAnnualText}`,
-      resultLine: `i ${rateLabel} = ${formatPercent(iPercent, 1)}`,
+      resultLine: `i ${rateLabel} = ${formatPercent(iPercent, 2)}`,
     };
   }
 
@@ -252,7 +171,7 @@ function buildSteps({
 }) {
   const rateLabel = RATE_TYPES[rateType].label;
   const timeLabel = TIME_UNITS[timeUnit].label;
-  const rateDecimals = target === 'i' ? 1 : 2;
+  const rateDecimals = 2;
   const steps = [];
 
   const rateLine = `Tasa: ${formatPercent(iPercent, rateDecimals)} ${rateLabel} = ${formatNumber(iAnnual, 8)} anual.`;
@@ -265,7 +184,7 @@ function buildSteps({
     steps.push(timeLine);
     steps.push(`Fórmula: ${formula.expression}.`);
     steps.push(`Sustitución: ${formula.substitution}.`);
-    steps.push(`Conversión: ${formatNumber(iAnnual, 8)} anual = ${formatPercent(iPercent, 1)} ${rateLabel}.`);
+    steps.push(`Conversión: ${formatNumber(iAnnual, 8)} anual = ${formatPercent(iPercent, 2)} ${rateLabel}.`);
   } else if (target === 'n') {
     steps.push(rateLine);
     steps.push(`Fórmula: ${formula.expression}.`);
@@ -390,7 +309,7 @@ export function solveExercise(input) {
     target === 'i' ? '%' : target === 'n' ? TIME_UNITS[timeUnit].label : 'money';
   const resultFormatted =
     target === 'i'
-      ? formatPercent(iPercent, 1)
+      ? formatPercent(iPercent, 2)
       : target === 'n'
         ? `${formatNumber(nValue, 4)} ${TIME_UNITS[timeUnit].label}`
         : formatMoney(resultValue);
@@ -473,86 +392,6 @@ export function solveExercise(input) {
 // ---------------------------------------------------------------------------
 // Fecha focal con interés simple
 // ---------------------------------------------------------------------------
-
-export const MOVEMENT_TYPES = {
-  obligacion: {
-    label: 'Obligación',
-    side: 'A',
-    sideLabel: 'Obligaciones e inversiones',
-  },
-  inversion: {
-    label: 'Inversión',
-    side: 'A',
-    sideLabel: 'Obligaciones e inversiones',
-  },
-  pago: {
-    label: 'Pago',
-    side: 'B',
-    sideLabel: 'Pagos y recepciones',
-  },
-  recepcion: {
-    label: 'Recepción',
-    side: 'B',
-    sideLabel: 'Pagos y recepciones',
-  },
-};
-
-const dateFormatter = new Intl.DateTimeFormat('es-AR', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const shortDateFormatter = new Intl.DateTimeFormat('es-AR', {
-  day: '2-digit',
-  month: '2-digit',
-  year: '2-digit',
-  timeZone: 'UTC',
-});
-
-export function parseDateInput(value) {
-  if (!value) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value).trim());
-  if (!match) return null;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-export function formatDate(value) {
-  const date = value instanceof Date ? value : parseDateInput(value);
-  if (!date) return '—';
-  return dateFormatter.format(date);
-}
-
-export function formatShortDate(value) {
-  const date = value instanceof Date ? value : parseDateInput(value);
-  if (!date) return '—';
-  return shortDateFormatter.format(date);
-}
-
-export function dateToIso(date) {
-  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
-  return date.toISOString().slice(0, 10);
-}
-
-export function daysBetween(from, to) {
-  if (!(from instanceof Date) || !(to instanceof Date)) return NaN;
-  return (to.getTime() - from.getTime()) / 86_400_000;
-}
 
 function directionFromDays(daysFromFocal) {
   if (daysFromFocal > 0.000001) return 'futuro';

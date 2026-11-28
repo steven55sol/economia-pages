@@ -1,132 +1,19 @@
 import {
+  CHART_COLORS,
   Chart,
-  BarController,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-  LineController,
-  LineElement,
-  PointElement,
-  Tooltip,
-  Legend,
-  Filler,
-} from 'chart.js';
+  applyDefaults,
+  baseOptions,
+  resizeCharts,
+} from './chart-base.js';
 
 import {
   TIME_UNITS,
-  formatCompactMoney,
   formatMoney,
   formatNumber,
   yearsToTime,
 } from './simple-interest.js';
 
-Chart.register(
-  BarController,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-  LineController,
-  LineElement,
-  PointElement,
-  Tooltip,
-  Legend,
-  Filler
-);
-
-const INK = '#10231c';
-const SKY = '#0369a1';
-const SKY_SOFT = 'rgba(3, 105, 161, 0.35)';
-const OCHRE = '#b7791f';
-const MUTED = '#64748b';
-const GRID = 'rgba(16, 35, 28, 0.08)';
-const reducedMotion = window.matchMedia(
-  '(prefers-reduced-motion: reduce)'
-).matches;
-
-let defaultsApplied = false;
-
-function applyDefaults() {
-  if (defaultsApplied) return;
-  Chart.defaults.color = '#475569';
-  Chart.defaults.font.family =
-    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  Chart.defaults.font.size = 11;
-  Chart.defaults.borderColor = GRID;
-  defaultsApplied = true;
-}
-
-function tooltipStyle() {
-  return {
-    backgroundColor: INK,
-    titleColor: '#f8fafc',
-    bodyColor: '#e2e8f0',
-    padding: 10,
-    cornerRadius: 8,
-    displayColors: false,
-    titleFont: { size: 12, weight: '600' },
-    bodyFont: { size: 12 },
-  };
-}
-
-function axisTitles(xTitle, yTitle) {
-  return {
-    x: {
-      display: Boolean(xTitle),
-      text: xTitle,
-      color: MUTED,
-      font: { size: 10, weight: '500' },
-      padding: { top: 6 },
-    },
-    y: {
-      display: Boolean(yTitle),
-      text: yTitle,
-      color: MUTED,
-      font: { size: 10, weight: '500' },
-      padding: { bottom: 4 },
-    },
-  };
-}
-
-function baseOptions({ xTitle = '', yTitle = '', tooltipLabel, tooltipTitle }) {
-  const titles = axisTitles(xTitle, yTitle);
-
-  return {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: reducedMotion ? false : { duration: 350 },
-    layout: { padding: { top: 8, right: 8, bottom: 0, left: 0 } },
-    interaction: { mode: 'index', intersect: false },
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        ...tooltipStyle(),
-        callbacks: {
-          ...(tooltipTitle ? { title: tooltipTitle } : {}),
-          label: tooltipLabel,
-        },
-      },
-    },
-    scales: {
-      x: {
-        grid: { display: false },
-        border: { display: false },
-        ticks: { color: MUTED, font: { size: 11 }, maxRotation: 0 },
-        title: titles.x,
-      },
-      y: {
-        beginAtZero: true,
-        grid: { color: GRID },
-        border: { display: false },
-        ticks: {
-          color: MUTED,
-          font: { size: 11 },
-          callback: (value) => formatCompactMoney(value),
-        },
-        title: titles.y,
-      },
-    },
-  };
-}
+const { ink: INK, sky: SKY, skySoft: SKY_SOFT, ochre: OCHRE } = CHART_COLORS;
 
 function compositionOptions() {
   return baseOptions({
@@ -342,7 +229,4 @@ export function updateDiscountCharts(charts, result) {
   charts.term.data.datasets[0].data = data.term.values;
   charts.term.update();}
 
-export function resizeDiscountCharts(charts) {
-  if (!charts) return;
-  Object.values(charts).forEach((chart) => chart?.resize());
-}
+export const resizeDiscountCharts = resizeCharts;
