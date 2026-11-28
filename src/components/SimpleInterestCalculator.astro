@@ -8,7 +8,13 @@ import {
 } from '../scripts/simple-interest.js';
 
 const exercises = simpleInterestExercises;
-const initialExercise = exercises[0];
+const {
+  exerciseId = null,
+  exerciseTitle = null,
+  showSelector = true,
+} = Astro.props;
+const initialExercise =
+  exercises.find((exercise) => exercise.id === exerciseId) ?? exercises[0];
 const initialTarget = initialExercise?.target ?? 'C';
 const initialYearDays = initialExercise?.yearDays ?? 360;
 const initialValues = initialExercise?.data ?? {};
@@ -39,7 +45,12 @@ const fieldValue = (value, options) => {
 };
 ---
 
-<section data-simple-interest-calculator class="text-slate-900">
+<section
+  data-simple-interest-calculator
+  data-initial-exercise={initialExercise?.id}
+  data-exercise-title={exerciseTitle ?? ''}
+  class="text-slate-900"
+>
   <header
     class="flex flex-col gap-5 border-b border-slate-200 pb-8 sm:flex-row sm:items-end sm:justify-between"
   >
@@ -52,37 +63,39 @@ const fieldValue = (value, options) => {
         data-exercise-heading
         class="mt-3 font-display text-3xl tracking-[-0.01em] text-ink sm:text-4xl"
       >
-        {initialExercise?.title ?? 'Ejercicios'}
+        {exerciseTitle ?? initialExercise?.title ?? 'Ejercicios'}
       </h2>
     </div>
 
-    <label class="flex w-full flex-col gap-2 text-sm text-slate-600 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
-      <span class="whitespace-nowrap">Cambiar ejercicio</span>
-      <span class="relative block w-full sm:w-auto">
-        <select
-          data-exercise-select
-          class="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pr-9 pl-3 text-sm font-medium text-ink outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:min-w-44"
-        >
-          {exercises.map((exercise) => (
-            <option value={exercise.id} selected={exercise.id === initialExercise?.id}>
-              {exercise.title}
-            </option>
-          ))}
-        </select>
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6"></path>
-        </svg>
-      </span>
-    </label>
+    {showSelector && (
+      <label class="flex w-full flex-col gap-2 text-sm text-slate-600 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+        <span class="whitespace-nowrap">Cambiar ejercicio</span>
+        <span class="relative block w-full sm:w-auto">
+          <select
+            data-exercise-select
+            class="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pr-9 pl-3 text-sm font-medium text-ink outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 sm:min-w-44"
+          >
+            {exercises.map((exercise) => (
+              <option value={exercise.id} selected={exercise.id === initialExercise?.id}>
+                {exercise.title}
+              </option>
+            ))}
+          </select>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </span>
+      </label>
+    )}
   </header>
 
   <div

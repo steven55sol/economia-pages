@@ -1,0 +1,103 @@
+import { units } from './catalog.js';
+import { simpleInterestExercises } from './exercises.js';
+import { discountExercises } from './discount-exercises.js';
+import { compoundInterestExercises } from './compound-exercises.js';
+
+const unitSlugs = Object.fromEntries(units.map((unit) => [unit.id, unit.slug]));
+
+// Cada fuente agrupa los ejercicios de un tema. `page` indica en qué página
+// vive la calculadora que resuelve ese ejercicio.
+const unitSources = {
+  '1': [
+    {
+      topicId: 'interes-simple',
+      topic: 'Interés simple',
+      page: 'interes-simple',
+      exercises: simpleInterestExercises.slice(0, 5),
+    },
+    {
+      topicId: 'ecuaciones-equivalentes',
+      topic: 'Ecuaciones equivalentes',
+      page: 'interes-simple',
+      exercises: [simpleInterestExercises[5]],
+    },
+    {
+      topicId: 'descuento-simple',
+      topic: 'Descuento simple',
+      page: 'interes-simple',
+      exercises: [simpleInterestExercises[6]],
+    },
+    {
+      topicId: 'descuento-simple',
+      topic: 'Descuento simple',
+      page: 'descuento-simple',
+      exercises: discountExercises,
+    },
+    {
+      topicId: 'ecuaciones-de-valor',
+      topic: 'Ecuaciones de valor',
+      page: 'interes-simple',
+      exercises: simpleInterestExercises.slice(7),
+    },
+    {
+      topicId: 'interes-compuesto',
+      topic: 'Interés compuesto',
+      page: 'interes-compuesto',
+      exercises: compoundInterestExercises,
+    },
+  ],
+};
+
+const buildExercises = (unitId, sources) => {
+  let number = 0;
+
+  return sources.flatMap((source) =>
+    source.exercises.map((exercise) => {
+      number += 1;
+      const slug = `ejercicio-${number}`;
+
+      return {
+        ...exercise,
+        number,
+        title: `Ejercicio ${number}`,
+        slug,
+        topic: source.topic,
+        topicId: source.topicId,
+        page: source.page,
+        href: `/${unitSlugs[unitId]}/ejercicios/${slug}`,
+      };
+    })
+  );
+};
+
+const buildTopics = (sources) => {
+  const seen = new Map();
+
+  sources.forEach((source) => {
+    if (!seen.has(source.topicId)) {
+      seen.set(source.topicId, {
+        id: source.topicId,
+        label: source.topic,
+        count: 0,
+      });
+    }
+
+    seen.get(source.topicId).count += source.exercises.length;
+  });
+
+  return [...seen.values()];
+};
+
+export const exerciseUnits = Object.fromEntries(
+  Object.entries(unitSources).map(([unitId, sources]) => [
+    unitId,
+    buildExercises(unitId, sources),
+  ])
+);
+
+export const exerciseTopicsByUnit = Object.fromEntries(
+  Object.entries(unitSources).map(([unitId, sources]) => [
+    unitId,
+    buildTopics(sources),
+  ])
+);
