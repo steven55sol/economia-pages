@@ -202,3 +202,10 @@ $env:PATH = "C:\Users\Alex\AppData\Roaming\fnm\node-versions\v24.22.3\installati
 - **Módulos compartidos**: creados `finance-utils.js`, `chart-base.js` y `calculator-ui.js`.
 - **Tests unitarios**: 16 tests cubriendo los tres motores de cálculo (interés simple, compuesto, descuento).
 - **AGENTS.md** y **README.md**: actualizados para reflejar la estructura real del proyecto.
+
+### Sesión 3
+
+- **Contenido de temas**: completados los 7 temas del catálogo que no tenían entrada en `src/data/topics.js` (`diagrama-de-tiempo`, `tasas-equivalentes`, `ecuaciones-de-valor-equivalente`, `anualidades`, `tipos-de-anualidades`, `gradientes`, `tipos-de-gradientes`) con concepto, ejemplo, fórmulas y glosario de símbolos.
+- **Tipos de anualidades**: agregado un arreglo `types` en `topics.js` con las 9 clasificaciones (cierta, eventual, anticipada, vencida, inmediata, diferida, simple, general y perpetua). Cada una incluye concepto, ejemplo, fórmulas y significado de sus símbolos.
+- **Renderizador de temas**: `src/pages/[unit]/[slug].astro` ahora muestra una sección "Tipos de anualidades" cuando el tema define `types`, con índice de anclas y tarjetas por tipo.
+- **Verificación**: `pnpm build` genera 28 páginas y `pnpm test` mantiene 16/16 tests pasando.

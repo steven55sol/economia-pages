@@ -6,9 +6,10 @@ Aplicación web de economía financiera construida con Astro.
 
 Plataforma educativa de matemáticas financieras que incluye:
 
-- **Teoría interactiva** por tema (interés simple, compuesto, descuento, anualidades, gradientes…)
-- **Calculadoras financieras** con pasos de resolución y gráficos
-- **Ejercicios guiados** con precarga automática de datos y navegación prev/next
+- **Teoría interactiva** por tema (interés simple, compuesto, descuento, anualidades, gradientes…) con concepto, ejemplo, fórmulas y glosario de símbolos.
+- **Secciones por tipo** dentro de un tema: por ejemplo, las 9 clasificaciones de las anualidades (cierta, eventual, anticipada, vencida, inmediata, diferida, simple, general y perpetua).
+- **Calculadoras financieras** con pasos de resolución y gráficos.
+- **Ejercicios guiados** con precarga automática de datos y navegación prev/next.
 
 ## Stack tecnológico
 
@@ -46,7 +47,13 @@ src/
 │   ├── SimpleInterestCalculator.astro
 │   ├── CompoundInterestCalculator.astro
 │   └── DiscountCalculator.astro
-├── data/           # Datos estáticos: catálogo, ejercicios, temas
+├── data/           # Datos estáticos del curso
+│   ├── catalog.js           # Unidades y tarjetas del catálogo
+│   ├── topics.js            # Teoría: concepto, fórmulas, símbolos y tipos
+│   ├── exercises.js         # Ejercicios de interés simple
+│   ├── compound-exercises.js
+│   ├── discount-exercises.js
+│   └── exercise-catalog.js  # Mapa ejercicio → calculadora → ruta
 ├── layouts/
 │   └── BaseLayout.astro
 ├── pages/
@@ -64,6 +71,42 @@ src/
 └── styles/
     └── global.css  # Tokens de diseño (@theme)
 ```
+
+## Contenido de teoría
+
+Todo el contenido de las páginas de teoría vive en `src/data/topics.js`, en el objeto `topicContent`, indexado por el slug de cada tarjeta del catálogo.
+
+Cada tema usa estos campos:
+
+| Campo | Descripción |
+|---|---|
+| `lead` | Entradilla que aparece bajo el título |
+| `conceptTitle` | Título de la sección de concepto |
+| `whatIs` | Párrafos de explicación |
+| `example` | Ejemplo numérico aplicado |
+| `formula` | Fórmula principal (resumen) |
+| `formulas` | Lista de fórmulas con `title`, `expression` y `note` |
+| `symbols` | Glosario con `symbol`, `name` y `description` |
+| `figureLabel` | Texto accesible de la ilustración |
+| `illustration` | Tipo de gráfico (`linear`, `compound` o `discount`) |
+
+Los 12 temas del catálogo tienen contenido completo.
+
+### Tipos dentro de un tema
+
+Un tema puede incluir un arreglo opcional `types` para desarrollar variantes con la misma estructura. Hoy se usa en `tipos-de-anualidades` con 9 entradas:
+
+1. Anualidad cierta
+2. Anualidad eventual
+3. Anualidad anticipada
+4. Anualidad vencida
+5. Anualidad inmediata
+6. Anualidad diferida
+7. Anualidad simple
+8. Anualidad general
+9. Anualidad perpetua
+
+Cada entrada define `id`, `name`, `tagline`, `whatIs`, `example`, `formulas` y `symbols`. Cuando el tema tiene `types`, la página `[unit]/[slug].astro` renderiza la sección **“Tipos de anualidades”** con un índice de anclas y una tarjeta por tipo. Los demás temas no se ven afectados.
 
 ## Rutas generadas (SSG)
 
@@ -83,3 +126,16 @@ pnpm test
 ```
 
 Cobertura: `solveExercise` (interés simple), `solveCompound` (interés compuesto), `solveDiscount` (descuento simple).
+
+## Verificación
+
+```bash
+pnpm build   # → 28 páginas generadas
+pnpm test    # → 16 tests, 0 failing
+```
+
+La página de tipos de anualidades está disponible en:
+
+```text
+/unidad-1/tipos-de-anualidades/
+```

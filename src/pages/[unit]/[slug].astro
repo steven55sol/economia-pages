@@ -348,6 +348,104 @@ const curveEndY = isCompoundInterest ? 32 : 48;
                   ))}
                 </dl>
               </section>
+
+              {content.types && (
+                <section aria-labelledby="tipos" class="mt-16">
+                  <h2
+                    id="tipos"
+                    class="font-display text-3xl tracking-[-0.01em] text-ink"
+                  >
+                    Tipos de anualidades
+                  </h2>
+
+                  <nav
+                    aria-label="Ir a un tipo de anualidad"
+                    class="mt-6 flex flex-wrap gap-2"
+                  >
+                    {content.types.map((type) => (
+                      <a
+                        href={`#tipo-${type.id}`}
+                        class="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-600 transition hover:border-ochre hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                      >
+                        {type.name}
+                      </a>
+                    ))}
+                  </nav>
+
+                  <div class="mt-10 space-y-10">
+                    {content.types.map((type, index) => (
+                      <article
+                        id={`tipo-${type.id}`}
+                        class="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                      >
+                        <header class="border-b border-slate-100 bg-[#fdf9f0] px-6 py-6 sm:px-8">
+                          <p class="text-xs font-semibold tracking-[0.14em] text-slate-500 uppercase">
+                            Tipo {String(index + 1).padStart(2, '0')}
+                          </p>
+                          <h3 class="mt-2 font-display text-2xl tracking-[-0.01em] text-ink sm:text-3xl">
+                            {type.name}
+                          </h3>
+                          <p class="mt-2 text-sm leading-6 text-slate-600">
+                            {type.tagline}
+                          </p>
+                        </header>
+
+                        <div class="px-6 py-7 sm:px-8">
+                          <div class="max-w-[68ch] space-y-4 text-[16px] leading-8 text-slate-600">
+                            {type.whatIs.map((paragraph) => (
+                              <p>{paragraph}</p>
+                            ))}
+                          </div>
+
+                          <p class="mt-6 max-w-[68ch] border-l-2 border-ochre pl-4 text-[16px] leading-8 text-ink">
+                            {type.example}
+                          </p>
+
+                          <h4 class="mt-9 text-sm font-semibold text-slate-900">
+                            Fórmulas
+                          </h4>
+                          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                            {type.formulas.map((formula) => (
+                              <div class="rounded-xl border border-[#e7dcc6] bg-[#fdf9f0] px-5 py-5">
+                                <p class="text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                                  {formula.title}
+                                </p>
+                                <p class="mt-3 font-display text-xl italic leading-tight tracking-[-0.01em] text-ink sm:text-2xl">
+                                  {formula.expression}
+                                </p>
+                                <p class="mt-3 text-sm leading-6 text-slate-600">
+                                  {formula.note}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+
+                          <h4 class="mt-9 text-sm font-semibold text-slate-900">
+                            Qué significa cada símbolo
+                          </h4>
+                          <dl class="mt-4 grid gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
+                            {type.symbols.map((item) => (
+                              <div class="bg-white p-5">
+                                <dt class="flex items-baseline gap-2.5">
+                                  <span class="font-display text-2xl italic leading-none text-ochre">
+                                    {item.symbol}
+                                  </span>
+                                  <span class="text-sm font-semibold text-ink">
+                                    {item.name}
+                                  </span>
+                                </dt>
+                                <dd class="mt-2.5 text-sm leading-6 text-slate-600">
+                                  {item.description}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
             </article>
           </div>
         ) : (
