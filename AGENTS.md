@@ -8,6 +8,7 @@ Aplicación web de economía construida con Astro.
 - **JavaScript puro** — sin TypeScript, sin React/Vue/Svelte ni otros frameworks de UI.
 - **Tailwind CSS v4** — sistema de estilos del proyecto (tokens de diseño en `src/styles/global.css`).
 - **chart.js** (`^4.6.1`) — gráficos financieros (única excepción a la regla de no librerías; ya instalado).
+- **KaTeX** (`^0.19.1`) — renderizado de fórmulas matemáticas en el build (SSG, sin JavaScript en el cliente).
 - **pnpm** — gestor de paquetes (`pnpm-lock.yaml`).
 
 ### Reglas de dependencias
@@ -19,6 +20,7 @@ Aplicación web de economía construida con Astro.
 - Los estilos se hacen con clases de Tailwind CSS.
 - Antes de agregar cualquier dependencia, consulta con el usuario.
 - `chart.js` ya está instalado y es el único gráfico permitido; no lo reemplaces.
+- `katex` ya está instalado y es la única librería permitida para fórmulas matemáticas; no la reemplaces.
 
 ## Estructura del proyecto
 

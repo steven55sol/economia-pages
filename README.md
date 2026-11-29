@@ -18,6 +18,7 @@ Plataforma educativa de matemáticas financieras que incluye:
 | [Astro](https://astro.build) | `^7.4.7` | Framework SSG |
 | Tailwind CSS | `^4.3.5` | Estilos (clases utilitarias) |
 | chart.js | `^4.6.1` | Gráficos financieros |
+| [KaTeX](https://katex.org) | `^0.19.1` | Renderizado de fórmulas matemáticas en el build (SSG) |
 | JavaScript puro | — | Interactividad (sin framework de UI) |
 | pnpm | — | Gestor de paquetes |
 
@@ -44,12 +45,14 @@ src/
 │   ├── Header.astro
 │   ├── Catalog.astro
 │   ├── Hero.astro
+│   ├── MathFormula.astro         # Renderiza LaTeX con KaTeX en el build
 │   ├── SimpleInterestCalculator.astro
 │   ├── CompoundInterestCalculator.astro
 │   └── DiscountCalculator.astro
 ├── data/           # Datos estáticos del curso
 │   ├── catalog.js           # Unidades y tarjetas del catálogo
 │   ├── topics.js            # Teoría: concepto, fórmulas, símbolos y tipos
+│   ├── formula-latex.js     # Traducción de expresiones a LaTeX
 │   ├── exercises.js         # Ejercicios de interés simple
 │   ├── compound-exercises.js
 │   ├── discount-exercises.js
@@ -68,6 +71,7 @@ src/
 │   ├── compound-interest.js
 │   ├── discount.js
 │   └── tests/                        # Tests unitarios (node --test)
+│       ├── formula-latex.test.js     # Cobertura y validez del LaTeX
 └── styles/
     └── global.css  # Tokens de diseño (@theme)
 ```
@@ -85,12 +89,23 @@ Cada tema usa estos campos:
 | `whatIs` | Párrafos de explicación |
 | `example` | Ejemplo numérico aplicado |
 | `formula` | Fórmula principal (resumen) |
-| `formulas` | Lista de fórmulas con `title`, `expression` y `note` |
+| `formulas` | Lista de fórmulas con `title`, `expression`, `simple` (opcional) y `note` |
 | `symbols` | Glosario con `symbol`, `name` y `description` |
 | `figureLabel` | Texto accesible de la ilustración |
 | `illustration` | Tipo de gráfico (`linear`, `compound` o `discount`) |
 
 Los 12 temas del catálogo tienen contenido completo.
+
+### Fórmulas matemáticas con KaTeX
+
+Las fórmulas se renderizan en el build con **KaTeX**, así que el visitante no descarga JavaScript de matemáticas.
+
+- `src/data/formula-latex.js` traduce cada `expression` de texto plano a LaTeX. La clave debe coincidir exactamente con la expresión.
+- `src/components/MathFormula.astro` convierte el LaTeX a HTML + MathML accesible con `katex.renderToString`.
+- `BaseLayout.astro` importa `katex/dist/katex.min.css`.
+- Si una expresión no tiene traducción, se muestra como texto plano con el estilo anterior. Esto se usa a propósito en frases descriptivas como `período de pago = período de capitalización`.
+- El campo opcional `simple` agrega una línea **“En simple:”** con la fórmula explicada en palabras, pensada para quien recién empieza.
+- El test `formula-latex.test.js` verifica que toda fórmula matemática tenga traducción y que el LaTeX sea válido.
 
 ### Tipos dentro de un tema
 
@@ -108,6 +123,8 @@ Un tema puede incluir un arreglo opcional `types` para desarrollar variantes con
 
 Cada entrada define `id`, `name`, `tagline`, `whatIs`, `example`, `formulas` y `symbols`. Cuando el tema tiene `types`, la página `[unit]/[slug].astro` renderiza la sección **“Tipos de anualidades”** con un índice de anclas y una tarjeta por tipo. Los demás temas no se ven afectados.
 
+Las fórmulas de cada tipo usan la misma estructura que las del tema (`title`, `expression`, `simple`, `note`) y se renderizan con KaTeX.
+
 ## Rutas generadas (SSG)
 
 | Ruta | Descripción |
@@ -122,16 +139,16 @@ Los tests están en `src/scripts/tests/` y usan `node:test` nativo (sin dependen
 
 ```bash
 pnpm test
-# → 16 tests, 0 failing
+# → 18 tests, 0 failing
 ```
 
-Cobertura: `solveExercise` (interés simple), `solveCompound` (interés compuesto), `solveDiscount` (descuento simple).
+Cobertura: `solveExercise` (interés simple), `solveCompound` (interés compuesto), `solveDiscount` (descuento simple) y el mapeo de fórmulas a LaTeX (`formula-latex`).
 
 ## Verificación
 
 ```bash
 pnpm build   # → 28 páginas generadas
-pnpm test    # → 16 tests, 0 failing
+pnpm test    # → 18 tests, 0 failing
 ```
 
 La página de tipos de anualidades está disponible en:

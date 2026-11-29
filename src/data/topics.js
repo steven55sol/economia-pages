@@ -679,32 +679,38 @@ export const topicContent = {
       'Una renta de $1.000 mensuales durante 12 meses es vencida si el primer pago se hace al final del mes 1, y anticipada si se hace hoy. Si además el plazo se conoce de antemano, también es cierta e inmediata.',
     formula: {
       expression: 'C_anticipada = C_vencida · (1 + i)',
+      simple: 'Anticipada = vencida × (1 + tasa)',
       note: 'Cada pago de una anualidad anticipada se adelanta un período, por eso su valor actual es el de la vencida multiplicado por (1 + i).',
     },
     formulas: [
       {
         title: 'Vencida',
         expression: 'C = R · [1 − (1 + i)^−n] ÷ i',
+        simple: 'Valor actual = pago × factor de anualidad',
         note: 'El primer pago ocurre al final del período 1. Es la forma más habitual de una anualidad.',
       },
       {
         title: 'Anticipada',
         expression: 'C_a = R · [1 − (1 + i)^−n] ÷ i · (1 + i)',
+        simple: 'Valor actual = pago × factor de anualidad × (1 + tasa)',
         note: 'El primer pago ocurre en el momento cero. Se multiplica el valor de la vencida por (1 + i).',
       },
       {
         title: 'Diferida',
         expression: 'C_d = C_vencida · (1 + i)^−k',
+        simple: 'Valor actual = valor de la vencida descontado k períodos',
         note: 'k es la cantidad de períodos de gracia entre hoy y el primer pago.',
       },
       {
         title: 'Perpetua vencida',
         expression: 'C = R ÷ i',
+        simple: 'Valor actual = pago ÷ tasa',
         note: 'Cuando n tiende a infinito, el valor actual depende solo de la renta y de la tasa.',
       },
       {
         title: 'Perpetua anticipada',
         expression: 'C = (R ÷ i) · (1 + i)',
+        simple: 'Valor actual = (pago ÷ tasa) × (1 + tasa)',
         note: 'Es una perpetuidad cuyo primer pago se realiza hoy.',
       },
     ],
@@ -760,16 +766,19 @@ export const topicContent = {
           {
             title: 'Valor actual',
             expression: 'C = R · [1 − (1 + i)^−n] ÷ i',
+            simple: 'Valor actual = pago × factor de anualidad',
             note: 'Suma el valor presente de los n pagos ciertos.',
           },
           {
             title: 'Valor futuro',
             expression: 'M = R · [((1 + i)^n − 1) ÷ i]',
+            simple: 'Valor futuro = pago × factor de capitalización',
             note: 'Acumula los pagos hasta el final del plazo.',
           },
           {
             title: 'Renta',
             expression: 'R = C · [i(1 + i)^n] ÷ [(1 + i)^n − 1]',
+            simple: 'Pago = valor actual ÷ factor de anualidad',
             note: 'Calcula la cuota constante que amortiza un capital conocido.',
           },
         ],
@@ -815,16 +824,19 @@ export const topicContent = {
           {
             title: 'Valor actual esperado',
             expression: 'C = Σ R · (1 + i)^−t · p_t',
+            simple: 'Valor actual = suma de pagos esperados descontados',
             note: 'Cada pago se descuenta y se pondera por la probabilidad de que se realice.',
           },
           {
             title: 'Valor esperado de un pago',
             expression: 'E[R_t] = R · p_t',
+            simple: 'Pago esperado = pago × probabilidad de que ocurra',
             note: 'Es el importe esperado del pago del período t.',
           },
           {
             title: 'Valor futuro esperado',
             expression: 'M = Σ R · (1 + i)^(n − t) · p_t',
+            simple: 'Valor futuro = suma de pagos esperados capitalizados',
             note: 'Lleva los pagos esperados al final del horizonte.',
           },
         ],
@@ -875,16 +887,19 @@ export const topicContent = {
           {
             title: 'Valor actual',
             expression: 'C_a = R · [1 − (1 + i)^−n] ÷ i · (1 + i)',
+            simple: 'Valor actual = pago × factor de anualidad × (1 + tasa)',
             note: 'Es el valor de la anualidad vencida multiplicado por (1 + i).',
           },
           {
             title: 'Valor futuro',
             expression: 'M_a = R · [((1 + i)^n − 1) ÷ i] · (1 + i)',
+            simple: 'Valor futuro = pago × factor de capitalización × (1 + tasa)',
             note: 'Cada pago capitaliza un período adicional.',
           },
           {
             title: 'Relación con la vencida',
             expression: 'C_a = C · (1 + i)',
+            simple: 'Anticipada = vencida × (1 + tasa)',
             note: 'La anticipada vale (1 + i) veces la vencida equivalente.',
           },
         ],
@@ -935,16 +950,19 @@ export const topicContent = {
           {
             title: 'Valor actual',
             expression: 'C = R · [1 − (1 + i)^−n] ÷ i',
+            simple: 'Valor actual = pago × factor de anualidad',
             note: 'Trae los n pagos al momento cero.',
           },
           {
             title: 'Valor futuro',
             expression: 'M = R · [((1 + i)^n − 1) ÷ i]',
+            simple: 'Valor futuro = pago × factor de capitalización',
             note: 'Acumula los pagos hasta el final del período n.',
           },
           {
             title: 'Renta desde el valor actual',
             expression: 'R = C · [i(1 + i)^n] ÷ [(1 + i)^n − 1]',
+            simple: 'Pago = valor actual ÷ factor de anualidad',
             note: 'Calcula la cuota que amortiza un capital en n pagos.',
           },
         ],
@@ -990,16 +1008,19 @@ export const topicContent = {
           {
             title: 'Valor actual',
             expression: 'C = R · [1 − (1 + i)^−n] ÷ i',
+            simple: 'Valor actual = pago × factor de anualidad (sin espera)',
             note: 'Con el primer pago en el período 1 y sin períodos de gracia.',
           },
           {
             title: 'Condición de inmediatez',
             expression: 'k = 0',
+            simple: 'La espera antes del primer pago es cero',
             note: 'No hay espera entre la fecha de contratación y el primer pago.',
           },
           {
             title: 'Valor actual con pago en 0',
             expression: 'C_a = R · [1 − (1 + i)^−n] ÷ i · (1 + i)',
+            simple: 'Valor actual = pago × factor de anualidad × (1 + tasa)',
             note: 'Si el primer pago es inmediato y anticipado, se usa el factor anticipado.',
           },
         ],
@@ -1050,16 +1071,19 @@ export const topicContent = {
           {
             title: 'Valor actual',
             expression: 'C_d = R · [1 − (1 + i)^−n] ÷ i · (1 + i)^−k',
+            simple: 'Valor actual = valor de la anualidad descontado k períodos',
             note: 'Primero se valora la anualidad al inicio de los pagos y luego se descuenta k períodos.',
           },
           {
             title: 'Valor al inicio de los pagos',
             expression: 'C_k = R · [1 − (1 + i)^−n] ÷ i',
+            simple: 'Valor en el período k = pago × factor de anualidad',
             note: 'Es el valor de la anualidad en el momento en que comienza la serie.',
           },
           {
             title: 'Relación con la inmediata',
             expression: 'C_d = C · (1 + i)^−k',
+            simple: 'Diferida = inmediata descontada k períodos',
             note: 'La diferencia es el descuento por los k períodos de gracia.',
           },
         ],
@@ -1110,16 +1134,19 @@ export const topicContent = {
           {
             title: 'Valor actual',
             expression: 'C = R · [1 − (1 + i)^−n] ÷ i',
+            simple: 'Valor actual = pago × factor de anualidad',
             note: 'Se usa directamente la tasa del período de pago.',
           },
           {
             title: 'Condición de anualidad simple',
             expression: 'período de pago = período de capitalización',
+            simple: 'La tasa se usa tal cual, sin convertirla',
             note: 'Si coinciden, no hace falta convertir la tasa.',
           },
           {
             title: 'Valor futuro',
             expression: 'M = R · [((1 + i)^n − 1) ÷ i]',
+            simple: 'Valor futuro = pago × factor de capitalización',
             note: 'Los pagos y la capitalización avanzan al mismo ritmo.',
           },
         ],
@@ -1165,16 +1192,19 @@ export const topicContent = {
           {
             title: 'Tasa del período de pago',
             expression: 'i_p = (1 + i_c)^(m_c ÷ m_p) − 1',
+            simple: 'Tasa de pago = tasa de capitalización convertida al período de pago',
             note: 'Convierte la tasa de capitalización a la tasa efectiva de cada período de pago.',
           },
           {
             title: 'Valor actual',
             expression: 'C = R · [1 − (1 + i_p)^−n] ÷ i_p',
+            simple: 'Valor actual = pago × factor de anualidad con la tasa convertida',
             note: 'Se aplica la fórmula de anualidad con la tasa convertida.',
           },
           {
             title: 'Valor futuro',
             expression: 'M = R · [((1 + i_p)^n − 1) ÷ i_p]',
+            simple: 'Valor futuro = pago × factor de capitalización con la tasa convertida',
             note: 'n es la cantidad de pagos, no de capitalizaciones.',
           },
         ],
@@ -1235,16 +1265,19 @@ export const topicContent = {
           {
             title: 'Perpetua vencida',
             expression: 'C = R ÷ i',
+            simple: 'Valor actual = pago ÷ tasa',
             note: 'El primer pago ocurre al final del período 1 y la serie no termina.',
           },
           {
             title: 'Perpetua anticipada',
             expression: 'C_a = (R ÷ i) · (1 + i)',
+            simple: 'Valor actual = (pago ÷ tasa) × (1 + tasa)',
             note: 'El primer pago ocurre hoy y luego se repite cada período.',
           },
           {
             title: 'Renta de una perpetuidad',
             expression: 'R = C · i',
+            simple: 'Pago = valor actual × tasa',
             note: 'Permite calcular el pago perpetuo que genera un capital dado.',
           },
         ],

@@ -1,0 +1,29 @@
+---
+import katex from 'katex';
+
+const { latex, label, displayMode = true } = Astro.props;
+
+const html = katex.renderToString(latex, {
+  displayMode,
+  throwOnError: false,
+  output: 'htmlAndMathml',
+  strict: 'ignore',
+});
+---
+
+<div
+  class="formula-math overflow-x-auto"
+  role="math"
+  aria-label={label}
+  set:html={html}
+/>
+
+<style>
+  .formula-math :global(.katex-display) {
+    margin: 0;
+  }
+
+  .formula-math :global(.katex) {
+    font-size: 1.1em;
+  }
+</style>
