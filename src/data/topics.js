@@ -596,7 +596,7 @@ export const topicContent = {
     figureLabel: 'Los flujos de ambas propuestas se comparan en la misma fecha focal',
     illustration: 'compound',
   },
-  anualidades: {
+  'anualidades': {
     lead: 'Una serie de pagos iguales y periódicos se puede resumir en un solo valor actual o futuro.',
     conceptTitle: '¿Qué es una anualidad?',
     formulaTitle: 'Fórmulas de las anualidades',
