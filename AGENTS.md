@@ -34,15 +34,19 @@ economia-app/
 │   │   ├── Catalog.astro        # Catálogo de tarjetas de temas
 │   │   ├── Header.astro         # Cabecera con menú acordeón accesible
 │   │   ├── Hero.astro           # Sección hero de la página principal
+│   │   ├── AnnuityCalculator.astro # Anualidades vencidas y anticipadas
 │   │   ├── CompoundInterestCalculator.astro
+│   │   ├── CompoundFocalCalculator.astro # Envoltorio: fecha focal con interés compuesto
 │   │   ├── DiscountCalculator.astro
-│   │   └── SimpleInterestCalculator.astro
+│   │   └── SimpleInterestCalculator.astro # Interés simple + fecha focal (simple o compuesta)
 │   ├── data/                    # Datos estáticos del catálogo y ejercicios
+│   │   ├── annuity-exercises.js # Ejercicios de anualidades
 │   │   ├── catalog.js           # Tarjetas de temas (12 tarjetas)
 │   │   ├── compound-exercises.js # Ejercicios de interés compuesto
+│   │   ├── compound-focal-exercises.js # Ecuaciones de valor con interés compuesto
 │   │   ├── discount-exercises.js # Ejercicios de descuento simple
 │   │   ├── exercise-catalog.js  # Mapa de ejercicios → calculadora → ruta
-│   │   ├── exercises.js         # Ejercicios de interés simple (10 ejercicios)
+│   │   ├── exercises.js         # Ejercicios de interés simple (12 ejercicios)
 │   │   └── topics.js            # Contenido teórico de los temas
 │   ├── layouts/
 │   │   └── BaseLayout.astro     # Layout base: <html>, <head>, Header, <slot />
@@ -54,10 +58,13 @@ economia-app/
 │   │           └── [slug].astro # Ejercicios individuales (/unidad-1/ejercicios/ejercicio-1)
 │   ├── scripts/                 # Lógica financiera y helpers
 │   │   ├── finance-utils.js     # Utilidades compartidas de formato, parseo y fechas
+│   │   ├── formula-to-latex.js  # Convierte fórmulas de texto plano a LaTeX
+│   │   ├── math-text.js         # Renderiza KaTeX en los procedimientos ($$…$$)
 │   │   ├── calculator-ui.js     # Helpers DOM compartidos (renderTable, createErrorManager…)
 │   │   ├── chart-base.js        # Configuración base de Chart.js (applyDefaults, CHART_COLORS…)
 │   │   ├── simple-interest.js   # Motor de cálculo de interés simple + re-exports de finance-utils
 │   │   ├── compound-interest.js # Motor de cálculo de interés compuesto
+│   │   ├── annuity.js           # Motor de cálculo de anualidades
 │   │   ├── discount.js          # Motor de cálculo de descuento simple
 │   │   ├── simple-interest-charts.js   # Gráficos del calculador de interés simple
 │   │   ├── compound-interest-charts.js # Gráficos del calculador de interés compuesto
@@ -66,7 +73,11 @@ economia-app/
 │   │   └── tests/               # Tests unitarios (node --test)
 │   │       ├── simple-interest.test.js
 │   │       ├── compound-interest.test.js
-│   │       └── discount.test.js
+│   │       ├── annuity.test.js
+│   │       ├── discount.test.js
+│   │       ├── exercise-catalog.test.js
+│   │       ├── formula-latex.test.js
+│   │       └── formula-to-latex.test.js
 │   └── styles/
 │       └── global.css           # Tokens de diseño (@theme) y estilos base
 ├── AGENTS.md                    # Instrucciones para agentes
@@ -94,13 +105,34 @@ economia-app/
 
 ## Calculadoras
 
-Hay tres calculadoras financieras, cada una un componente `.astro`:
+Hay cuatro componentes de calculadora, cada uno un `.astro`:
 
 | Componente | Calculadora | Función de cálculo |
 |---|---|---|
 | `SimpleInterestCalculator.astro` | Interés simple | `solveExercise` / `solveFocalSimple` |
-| `CompoundInterestCalculator.astro` | Interés compuesto | `solveCompound` / `solveFocalDate` |
+| `CompoundInterestCalculator.astro` | Interés compuesto | `solveCompound` |
+| `CompoundFocalCalculator.astro` | Ecuaciones de valor con interés compuesto | `solveFocalDate` (vía `SimpleInterestCalculator`) |
+| `AnnuityCalculator.astro` | Anualidades (vencidas y anticipadas) | `solveAnnuity` |
 | `DiscountCalculator.astro` | Descuento simple | `solveDiscount` |
+
+`SimpleInterestCalculator.astro` resuelve las ecuaciones de valor con fecha focal usando dos motores posibles, elegidos con la prop `focalEngine`:
+
+| `focalEngine` | Motor | Tasas que muestra |
+|---|---|---|
+| `simple` (por defecto) | `solveFocalSimple` / `buildSimpleTimeline` | anual, mensual o semanal |
+| `compound` | `solveFocalDate` / `buildFocalTimeline` | nominal o efectiva anual + capitalización (anual, semestral, bimestral, trimestral, mensual, quincenal, semanal o diaria) |
+
+`CompoundFocalCalculator.astro` es un envoltorio mínimo (`<SimpleInterestCalculator {...props} focalEngine="compound" />`) para que la página del ejercicio elija la calculadora sin duplicar el componente.
+
+`AnnuityCalculator.astro` calcula el valor actual (`C`) o el monto acumulado (`M`) de una anualidad simple a partir del pago `R`, la tasa del período `i`, la cantidad de pagos `n` y el momento de los pagos (`vencida` o `anticipada`).
+
+### Fórmulas de los procedimientos con KaTeX
+
+- Los motores marcan las fórmulas de los pasos con `$$…$$`, por ejemplo `` `Fórmula: $$ ${formula.expression} $$.` ``.
+- `src/scripts/math-text.js` toma esos segmentos, los convierte con `formulaToLatex` y los renderiza con `katex.renderToString`.
+- `renderStepsList` (en `calculator-ui.js`) y los bloques “Fórmula utilizada” usan `renderMathText` / `setMathBlock`.
+- `src/scripts/formula-to-latex.js` entiende montos con `$`, coma decimal, `×`, `÷`, `·`, `−`, superíndices `ⁿ`, exponentes `^(…)`, `ln` y palabras en español (las pasa a `\text{}`).
+- La teoría se sigue renderizando en el build (SSG). KaTeX en el cliente se carga solo en las páginas de calculadoras.
 
 ### Props de las calculadoras
 
@@ -111,6 +143,7 @@ Todas las calculadoras aceptan estas props opcionales para el modo ejercicio:
 | `exerciseId` | `string` | ID del ejercicio a precargar (ej.: `'ejercicio-1'`) |
 | `exerciseTitle` | `string` | Título que se muestra en el encabezado del ejercicio |
 | `showSelector` | `boolean` | Si `false`, oculta el selector de ejercicios (modo foco) |
+| `focalEngine` | `'simple' \| 'compound'` | Solo en `SimpleInterestCalculator`: motor de la fecha focal |
 
 Cuando `exerciseId` está definido, la calculadora lee `root.dataset.initialExercise` y `root.dataset.exerciseTitle` para precargar los datos del ejercicio sin intervención del usuario.
 
@@ -118,15 +151,27 @@ Cuando `exerciseId` está definido, la calculadora lee `root.dataset.initialExer
 
 Los ejercicios se generan estáticamente desde `src/data/exercise-catalog.js`:
 
-- **16 ejercicios** en total, agrupados en 3 calculadoras.
-- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-16`.
+- **25 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
+- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-25`.
 - La página `[unit]/ejercicios/[slug].astro` selecciona la calculadora correcta según `exercise.page`.
+
+| Fuente | `page` | Ejercicios |
+|---|---|---|
+| `exercises.js` | `interes-simple` | 1–7, 10–12, 16–17 |
+| `discount-exercises.js` | `descuento-simple` | 8–9 |
+| `compound-exercises.js` | `interes-compuesto` | 13–15, 23–24 |
+| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25 |
+| `annuity-exercises.js` | `anualidades` | 21–22 |
+
+Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `movements`, tasa y, en el caso compuesto, `rateBasis`/`frequency`). Los movimientos con `unknown: true` son la incógnita: puede haber una o varias (por ejemplo, dos retiros iguales) y todas se resuelven con el mismo valor.
+
+> Al agregar ejercicios nuevos, sumalos al final de `unitSources` para no cambiar las URLs existentes.
 
 ## Scripts
 
 ```bash
 pnpm dev       # Servidor de desarrollo
-pnpm build     # Build de producción (28 páginas)
+pnpm build     # Build de producción (38 páginas)
 pnpm preview   # Previsualizar el build
 pnpm test      # Tests unitarios (node --test)
 ```
@@ -137,9 +182,15 @@ Los tests se ubican en `src/scripts/tests/` y usan `node:test` y `node:assert` n
 
 Cubren:
 
-- `simple-interest.test.js` — 8 casos de `solveExercise` (Ej 1–7 + validación de errores)
-- `compound-interest.test.js` — 4 casos de `solveCompound` (Ej 1–3 + validación de errores)
+- `simple-interest.test.js` — 10 casos de `solveExercise` y `solveFocalSimple` (Ej 1–7, Ej 11–12 + validación de errores)
+- `compound-interest.test.js` — 10 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–25 + validación de errores)
+- `annuity.test.js` — 5 casos de `solveAnnuity` (valor actual y monto, vencida y anticipada, tasa cero + validación de errores)
 - `discount.test.js` — 4 casos de `solveDiscount` (Ej 1–2, verificación cruzada + validación de errores)
+- `exercise-catalog.test.js` — 6 casos de integridad del catálogo (conteo, numeración, slugs, duplicados, páginas válidas, configuración focal)
+- `formula-latex.test.js` — 2 casos (cobertura y validez del LaTeX de teoría)
+- `formula-to-latex.test.js` — 3 casos (conversión de montos, logaritmos y validez del LaTeX en KaTeX)
+
+Total: **40 tests**.
 
 Ejecutar manualmente:
 
@@ -211,3 +262,43 @@ $env:PATH = "C:\Users\Alex\AppData\Roaming\fnm\node-versions\v24.22.3\installati
 - **Tipos de anualidades**: agregado un arreglo `types` en `topics.js` con las 9 clasificaciones (cierta, eventual, anticipada, vencida, inmediata, diferida, simple, general y perpetua). Cada una incluye concepto, ejemplo, fórmulas y significado de sus símbolos.
 - **Renderizador de temas**: `src/pages/[unit]/[slug].astro` ahora muestra una sección "Tipos de anualidades" cuando el tema define `types`, con índice de anclas y tarjetas por tipo.
 - **Verificación**: `pnpm build` genera 28 páginas y `pnpm test` mantiene 16/16 tests pasando.
+
+### Sesión 4
+
+- **Ejercicios nuevos (4)**: agregados al final del catálogo para no mover las URLs existentes.
+  - Ej. 16: valor presente con interés simple (`ejercicio-11` en `exercises.js`).
+  - Ej. 17: ecuación de valor con interés simple y fecha focal al mes 3 (`ejercicio-12`).
+  - Ej. 18: ecuación de valor equivalente con interés compuesto, 24% nominal mensual (Digna Abreu).
+  - Ej. 19: ecuación de valor equivalente con interés compuesto, 54% nominal diario.
+- **Datos**: creado `src/data/compound-focal-exercises.js`; `exercise-catalog.js` ahora expone 19 ejercicios y usa `slice(7, 10)` para no duplicar los ejercicios 8–10.
+- **Calculadora de fecha focal**: `SimpleInterestCalculator.astro` acepta `focalEngine` (`simple` | `compound`), muestra los controles de tipo de tasa y capitalización solo cuando corresponde y despacha a `solveFocalSimple` o `solveFocalDate`.
+- **Envoltorio**: creado `CompoundFocalCalculator.astro` (`focalEngine="compound"`).
+- **Línea de tiempo**: `financial-timeline.js` entiende las direcciones `capitalización` y `descuento` del motor compuesto.
+- **Fórmulas**: agregadas las traducciones LaTeX faltantes en `formula-latex.js`.
+- **Tests**: nuevos casos para los ejercicios 11–12 y 4–5 focales, más `exercise-catalog.test.js` (integridad del catálogo). Total: **28 tests**.
+- **Verificación**: `pnpm build` genera 32 páginas y `pnpm test` pasa 28/28.
+
+### Sesión 5
+
+- **Ejercicios nuevos (3)**: agregados al final del catálogo para conservar las URLs anteriores.
+  - Ej. 20: ecuación de valor con interés compuesto y tasa quincenal (Pedro Olivo, dos retiros iguales).
+  - Ej. 21: valor actual de una anualidad anticipada (computadora a crédito).
+  - Ej. 22: monto acumulado de una anualidad anticipada (ahorros mensuales).
+- **Anualidades**: creado `src/scripts/annuity.js` (`solveAnnuity` para valor actual y monto, vencidas y anticipadas), `src/components/AnnuityCalculator.astro` y `src/data/annuity-exercises.js`.
+- **Varias incógnitas**: `solveFocalDate` y `solveFocalSimple` ahora resuelven cualquier cantidad de movimientos con `unknown: true` usando el mismo valor `X` (dividiendo por la suma de los factores en la fecha focal). La interfaz de fecha focal permite marcar varias incógnitas.
+- **Capitalización quincenal**: agregada a `CAPITALIZATION` en `compound-interest.js` (24 períodos por año, base 360).
+- **Catálogo**: `exercise-catalog.js` incluye la fuente `anualidades`; la página de ejercicios monta `AnnuityCalculator` cuando `exercise.page === 'anualidades'`.
+- **Tests**: nuevo `annuity.test.js` (5 casos), caso del Ej. 6 compuesto y actualización de `exercise-catalog.test.js`. Total: **34 tests**.
+- **Verificación**: `pnpm build` genera 35 páginas y `pnpm test` pasa 34/34.
+
+### Sesión 6
+
+- **Ejercicios nuevos (3)**: agregados al final del catálogo para conservar las URLs anteriores.
+  - Ej. 23: valor futuro de $1.500 al 1,5% efectivo mensual durante 8 meses (`M ≈ $1.689,74`).
+  - Ej. 24: valor actual de $4.800 a 12 meses al 1,2% mensual (`C ≈ $4.159,83`).
+  - Ej. 25: ecuación de valor con fecha focal al mes 6; deudas de $2.500 hoy y $1.800 a 4 meses, pagos de $2.000 hoy y $X a 6 meses al 1,8% mensual (`X ≈ $2.421,87`).
+- **Tasa efectiva por período**: los ejercicios 23–25 usan `rateBasis: 'efectiva_periodo'` con `frequency: 'mensual'`, así que la tasa se toma directamente por mes (no se divide entre 12).
+- **Datos**: agregados `ejercicio-4` y `ejercicio-5` en `compound-exercises.js` y `ejercicio-7` en `compound-focal-exercises.js`. `exercise-catalog.js` usa `slice(0, 3)` en las fuentes originales y agrega las nuevas al final (`unitSources`) para no mover las URLs.
+- **KaTeX en los procedimientos**: creado `src/scripts/formula-to-latex.js` (conversor de texto plano a LaTeX) y `src/scripts/math-text.js` (`renderMath`, `renderMathText`, `setMathBlock`). Los motores marcan las fórmulas con `$$…$$`; `renderStepsList` y los bloques “Fórmula utilizada” las renderizan con KaTeX en el cliente.
+- **Tests**: 3 casos nuevos en `compound-interest.test.js` (Ej 23–25) y `formula-to-latex.test.js` (3 casos). Total: **40 tests**.
+- **Verificación**: `pnpm build` genera 38 páginas y `pnpm test` pasa 40/40.

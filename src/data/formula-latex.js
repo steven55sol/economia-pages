@@ -44,6 +44,8 @@ export const formulaLatex = {
   'Σ obligaciones = Σ pagos': tex`\sum \text{obligaciones} = \sum \text{pagos}`,
   'C = M ÷ (1 + i · n)': tex`C = \frac{M}{1 + i \cdot n}`,
   'V_FF = F_k · (1 + i)^(FF − k)': tex`V_{FF} = F_{k} \cdot (1 + i)^{FF - k}`,
+  'V_FF = Σ F_k · (1 + i)^(FF − k)': tex`V_{FF} = \sum F_{k} \cdot (1 + i)^{FF - k}`,
+  'Σ obligaciones = Σ pagos (en la misma fecha focal)': tex`\sum \text{obligaciones} = \sum \text{pagos} \quad (\text{misma fecha focal})`,
   'Σ V_FF (entradas) = Σ V_FF (salidas)': tex`\sum V_{FF}\,(\text{entradas}) = \sum V_{FF}\,(\text{salidas})`,
   'Σ F_antes = Σ F_después': tex`\sum F_{\text{antes}} = \sum F_{\text{después}}`,
   'P = Σ F_k · (1 + i)^(FF − k)': tex`P = \sum F_{k} \cdot (1 + i)^{FF - k}`,
@@ -58,6 +60,7 @@ export const formulaLatex = {
 
   // Tipos de anualidades
   'C = R · [1 − (1 + i)^−n] ÷ i': tex`C = \frac{R \cdot \left[1 - (1 + i)^{-n}\right]}{i}`,
+  'C_anticipada = C_vencida · (1 + i)': tex`C_{\text{anticipada}} = C_{\text{vencida}} \cdot (1 + i)`,
   'C_a = R · [1 − (1 + i)^−n] ÷ i · (1 + i)': tex`C_{a} = \frac{R \cdot \left[1 - (1 + i)^{-n}\right]}{i} \cdot (1 + i)`,
   'C_d = C_vencida · (1 + i)^−k': tex`C_{d} = C_{\text{vencida}} \cdot (1 + i)^{-k}`,
   'C = R ÷ i': tex`C = \frac{R}{i}`,

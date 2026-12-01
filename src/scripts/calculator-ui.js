@@ -1,6 +1,7 @@
 // Helpers DOM compartidos entre los componentes de calculadoras.
 
 import { formatInputNumber, parseNumber } from './finance-utils.js';
+import { renderMathText } from './math-text.js';
 
 export function readFieldValue(field) {
   if (!field) return '';
@@ -63,8 +64,13 @@ export function renderStepsList(container, steps) {
   container.replaceChildren(
     ...steps.map((step) => {
       const item = document.createElement('li');
-      item.textContent = step;
-      if (step.startsWith('Resultado:')) {
+      // Los pasos pueden incluir fórmulas entre $$…$$ para KaTeX.
+      if (typeof step === 'string' && step.includes('$$')) {
+        item.innerHTML = renderMathText(step);
+      } else {
+        item.textContent = step;
+      }
+      if (typeof step === 'string' && step.startsWith('Resultado:')) {
         item.className = 'font-semibold text-ink';
       }
       return item;

@@ -446,6 +446,7 @@ const fieldValue = (value, options) => {
     resizeCompoundCharts,
     updateCompoundCharts,
   } from '../scripts/compound-interest-charts.js';
+  import { renderMathText, setMathBlock } from '../scripts/math-text.js';
   import { compoundInterestExercises } from '../data/compound-exercises.js';
 
   const root = document.querySelector('[data-compound-interest-calculator]');
@@ -891,13 +892,13 @@ const fieldValue = (value, options) => {
       summaryInterest.textContent = formatMoney(result.summary.interest);
       summaryTotal.textContent = formatMoney(result.summary.total);
 
-      formulaExpression.textContent = result.formula.expression;
-      formulaSubstitution.textContent = result.formula.substitution;
+      setMathBlock(formulaExpression, result.formula.expression);
+      setMathBlock(formulaSubstitution, result.formula.substitution);
 
       stepsList.replaceChildren(
         ...result.steps.map((step) => {
           const item = document.createElement('li');
-          item.textContent = step;
+          item.innerHTML = renderMathText(step);
           if (step.startsWith('Resultado:')) {
             item.className = 'font-semibold text-ink';
           }

@@ -173,8 +173,9 @@ export function renderFinancialTimeline(container, model) {
     }
 
     const direction = movement.direction;
-    if (direction === 'futuro' || direction === 'pasado') {
-      const forward = direction === 'futuro';
+    const forward = direction === 'futuro' || direction === 'capitalización';
+    const backward = direction === 'pasado' || direction === 'descuento';
+    if (forward || backward) {
       const x1 = forward ? x + 12 : x - 12;
       const x2 = forward ? focalX - 12 : focalX + 12;
       const length = forward ? x2 - x1 : x1 - x2;

@@ -3,7 +3,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { solveExercise } from '../simple-interest.js';
+import { solveExercise, solveFocalSimple } from '../simple-interest.js';
 
 // Helpers
 const approx = (actual, expected, digits = 2) => {
@@ -145,6 +145,43 @@ describe('solveExercise – Interés Simple', () => {
     });
     assert.equal(result.ok, true, 'Debe resolver sin errores');
     assertApprox(result.values.C, 1435.41, 'C desde M', 2);
+  });
+
+  // Ejercicio 11: ¿Cuánto invertir hoy para obtener $5.000 en 10 meses al 2% mensual?
+  // C = M / (1 + i_anual × n_años) = 5000 / (1 + 0.24 × 10/12) = 4166.67
+  it('Ej 11: calcula el valor presente de $5.000 al 2% mensual', () => {
+    const result = solveExercise({
+      target: 'C',
+      yearDays: 360,
+      I: null,
+      C: null,
+      M: 5000,
+      i: 2,
+      n: 10,
+      timeUnit: 'meses',
+      rateType: 'mensual',
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.values.C, 4166.67, 'C', 2);
+  });
+
+  // Ejercicio 12: deudas de $3.000 hoy y $2.000 a 2 meses; pago de $2.000 hoy y X a 3 meses.
+  // Fecha focal mes 3: 3.000(1.06) + 2.000(1.02) = 2.000(1.06) + X → X = 3.100
+  it('Ej 12: resuelve la ecuación de valor con fecha focal', () => {
+    const result = solveFocalSimple({
+      rate: 2,
+      rateType: 'mensual',
+      yearDays: 360,
+      focalDate: '2026-04-01',
+      movements: [
+        { type: 'obligacion', date: '2026-01-01', amount: 3000 },
+        { type: 'obligacion', date: '2026-03-02', amount: 2000 },
+        { type: 'pago', date: '2026-01-01', amount: 2000 },
+        { type: 'pago', date: '2026-04-01', amount: null, unknown: true },
+      ],
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.summary.unknownAmount, 3100, 'X', 2);
   });
 
   it('devuelve error cuando faltan campos requeridos', () => {

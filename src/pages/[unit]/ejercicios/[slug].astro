@@ -2,6 +2,8 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SimpleInterestCalculator from '../../../components/SimpleInterestCalculator.astro';
 import CompoundInterestCalculator from '../../../components/CompoundInterestCalculator.astro';
+import CompoundFocalCalculator from '../../../components/CompoundFocalCalculator.astro';
+import AnnuityCalculator from '../../../components/AnnuityCalculator.astro';
 import DiscountCalculator from '../../../components/DiscountCalculator.astro';
 import { units } from '../../../data/catalog.js';
 import { exerciseUnits } from '../../../data/exercise-catalog.js';
@@ -68,6 +70,20 @@ const topicHref = `/${unit.slug}/${exercise.topicId}`;
       )}
       {exercise.page === 'interes-compuesto' && (
         <CompoundInterestCalculator
+          exerciseId={exercise.id}
+          exerciseTitle={exercise.title}
+          showSelector={false}
+        />
+      )}
+      {exercise.page === 'interes-compuesto-focal' && (
+        <CompoundFocalCalculator
+          exerciseId={exercise.id}
+          exerciseTitle={exercise.title}
+          showSelector={false}
+        />
+      )}
+      {exercise.page === 'anualidades' && (
+        <AnnuityCalculator
           exerciseId={exercise.id}
           exerciseTitle={exercise.title}
           showSelector={false}

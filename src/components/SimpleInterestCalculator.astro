@@ -1,24 +1,32 @@
 ---
 //@ts-nocheck
-import {simpleInterestExercises,} from '../data/exercises.js';
+import { simpleInterestExercises } from '../data/exercises.js';
+import { compoundFocalExercises } from '../data/compound-focal-exercises.js';
 import {
   formatInputNumber,
   parseNumber,
   MOVEMENT_TYPES,
 } from '../scripts/simple-interest.js';
+import { CAPITALIZATION, RATE_BASES } from '../scripts/compound-interest.js';
 
-const exercises = simpleInterestExercises;
 const {
   exerciseId = null,
   exerciseTitle = null,
   showSelector = true,
+  focalEngine = 'simple',
 } = Astro.props;
+const isCompoundFocal = focalEngine === 'compound';
+const exercises = isCompoundFocal
+  ? compoundFocalExercises
+  : simpleInterestExercises;
 const initialExercise =
   exercises.find((exercise) => exercise.id === exerciseId) ?? exercises[0];
 const initialTarget = initialExercise?.target ?? 'C';
 const initialYearDays = initialExercise?.yearDays ?? 360;
 const initialValues = initialExercise?.data ?? {};
 const movementTypes = Object.entries(MOVEMENT_TYPES);
+const rateBasisOptions = Object.entries(RATE_BASES);
+const frequencyOptions = Object.entries(CAPITALIZATION);
 
 const inputBoxClass =
   'mt-2 flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white transition focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20 data-[invalid=true]:border-red-400 data-[invalid=true]:ring-2 data-[invalid=true]:ring-red-100 data-[target=true]:border-ochre data-[target=true]:bg-[#fdf9f0]';
@@ -47,6 +55,7 @@ const fieldValue = (value, options) => {
 
 <section
   data-simple-interest-calculator
+  data-focal-engine={focalEngine}
   data-initial-exercise={initialExercise?.id}
   data-exercise-title={exerciseTitle ?? ''}
   class="text-slate-900"
@@ -57,7 +66,7 @@ const fieldValue = (value, options) => {
     <div>
       <p class="flex items-center gap-2.5 text-sm font-semibold text-slate-700">
         <span class="h-px w-6 bg-ochre" aria-hidden="true"></span>
-        Ejercicios
+        Ejercicios{isCompoundFocal ? ' · Interés compuesto' : ''}
       </p>
       <h2
         data-exercise-heading
@@ -434,7 +443,9 @@ const fieldValue = (value, options) => {
             Ecuación de valor con fecha focal
           </legend>
           <p class="mt-1 text-xs leading-5 text-slate-500">
-            Cada cantidad se traslada a la fecha focal con interés simple: se capitaliza si está antes y se descuenta si está después.
+            {isCompoundFocal
+              ? 'Cada cantidad se traslada a la fecha focal con interés compuesto: se capitaliza si está antes y se descuenta si está después.'
+              : 'Cada cantidad se traslada a la fecha focal con interés simple: se capitaliza si está antes y se descuenta si está después.'}
           </p>
 
           <div class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -456,12 +467,30 @@ const fieldValue = (value, options) => {
               <p id="sf-error-rate" data-focal-error="rate" class="mt-1.5 hidden text-xs text-red-600"></p>
             </div>
 
-            <div>
+            <div hidden={isCompoundFocal}>
               <label for="sf-rate-type" class={fieldLabelClass}>Tipo de tasa</label>
               <select id="sf-rate-type" data-focal-rate-type class={`${selectClass} mt-2`}>
                 <option value="anual">Anual</option>
                 <option value="mensual">Mensual</option>
                 <option value="semanal">Semanal</option>
+              </select>
+            </div>
+
+            <div hidden={!isCompoundFocal}>
+              <label for="sf-rate-basis" class={fieldLabelClass}>Tipo de tasa</label>
+              <select id="sf-rate-basis" data-focal-rate-basis class={`${selectClass} mt-2`}>
+                {rateBasisOptions.map(([value, config]) => (
+                  <option value={value}>{config.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div hidden={!isCompoundFocal}>
+              <label for="sf-frequency" class={fieldLabelClass}>Capitalización</label>
+              <select id="sf-frequency" data-focal-frequency class={`${selectClass} mt-2`}>
+                {frequencyOptions.map(([value, config]) => (
+                  <option value={value}>{config.label}</option>
+                ))}
               </select>
             </div>
 
@@ -515,7 +544,7 @@ const fieldValue = (value, options) => {
             <div>
               <h4 class="text-sm font-semibold text-slate-900">Movimientos</h4>
               <p class="mt-1 text-xs text-slate-500">
-                Agregá obligaciones, pagos, inversiones o recepciones. Marcá una sola incógnita.
+                Agregá obligaciones, pagos, inversiones o recepciones. Marcá la incógnita; si marcás varias, se resuelven con el mismo valor.
               </p>
             </div>
             <button type="button" data-add-movement class={secondaryButtonClass}>
@@ -934,7 +963,16 @@ const fieldValue = (value, options) => {
     resizeCharts,
     updateCharts,
   } from '../scripts/simple-interest-charts.js';
+  import {
+    CAPITALIZATION,
+    RATE_BASES,
+    buildFocalTimeline,
+    periodicRate,
+    periodsPerYear,
+    solveFocalDate,
+  } from '../scripts/compound-interest.js';
   import { renderFinancialTimeline } from '../scripts/financial-timeline.js';
+  import { renderMathText, setMathBlock } from '../scripts/math-text.js';
   import {
     createErrorManager,
     panelIsVisible as isPanelVisible,
@@ -946,11 +984,15 @@ const fieldValue = (value, options) => {
     updateChartEmptyState as toggleChartEmptyState,
   } from '../scripts/calculator-ui.js';
   import { simpleInterestExercises } from '../data/exercises.js';
+  import { compoundFocalExercises } from '../data/compound-focal-exercises.js';
 
   const root = document.querySelector('[data-simple-interest-calculator]');
 
   if (root) {
-    const exercises = simpleInterestExercises;
+    const focalEngine = root.dataset.focalEngine === 'compound' ? 'compound' : 'simple';
+    const exercises = focalEngine === 'compound'
+      ? compoundFocalExercises
+      : simpleInterestExercises;
     const initialExerciseId = root.dataset.initialExercise || exercises[0]?.id;
     const forcedTitle = root.dataset.exerciseTitle || null;
     const initialExercise =
@@ -1036,6 +1078,8 @@ const fieldValue = (value, options) => {
     const focalForm = root.querySelector('[data-focal-form]');
     const focalRateInput = root.querySelector('[data-focal-rate]');
     const focalRateTypeSelect = root.querySelector('[data-focal-rate-type]');
+    const focalRateBasisSelect = root.querySelector('[data-focal-rate-basis]');
+    const focalFrequencySelect = root.querySelector('[data-focal-frequency]');
     const focalDateInput = root.querySelector('[data-focal-date]');
     const focalYearDaysInputs = [
       ...root.querySelectorAll('[data-focal-year-days]'),
@@ -1073,6 +1117,7 @@ const fieldValue = (value, options) => {
     const state = {
       target: initialTargetValue(),
       mode: 'normal',
+      focalEngine,
       baseline: null,
       currentSnapshot: null,
       lastResult: null,
@@ -1270,8 +1315,8 @@ const fieldValue = (value, options) => {
       summaryCapital.textContent = formatMoney(result.summary.capital);
       summaryTotal.textContent = formatMoney(result.summary.total);
 
-      formulaExpression.textContent = result.formula.expression;
-      formulaSubstitution.textContent = result.formula.substitution;
+      setMathBlock(formulaExpression, result.formula.expression);
+      setMathBlock(formulaSubstitution, result.formula.substitution);
 
       renderStepsList(stepsList, result.steps);
 
@@ -1555,6 +1600,8 @@ const fieldValue = (value, options) => {
       return {
         rate: focalRateInput.dataset.preciseValue ?? focalRateInput.value,
         rateType: focalRateTypeSelect.value,
+        rateBasis: focalRateBasisSelect?.value ?? 'nominal_anual',
+        frequency: focalFrequencySelect?.value ?? 'mensual',
         yearDays: getFocalYearDays(),
         focalDate: focalDateInput.value,
         movements: getFocalMovementRows().map((row, index) => ({
@@ -1649,6 +1696,16 @@ const fieldValue = (value, options) => {
       focalRateTypeSelect.value = RATE_TYPES[data.rateType]
         ? data.rateType
         : 'anual';
+      if (focalRateBasisSelect) {
+        focalRateBasisSelect.value = RATE_BASES[data.rateBasis]
+          ? data.rateBasis
+          : 'nominal_anual';
+      }
+      if (focalFrequencySelect) {
+        focalFrequencySelect.value = CAPITALIZATION[data.frequency]
+          ? data.frequency
+          : 'mensual';
+      }
       state.focalRateType = focalRateTypeSelect.value;
       focalDateInput.value = data.focalDate ?? '';
       const yearDays = normalizeYearDays(data.yearDays ?? 360);
@@ -1737,6 +1794,28 @@ const fieldValue = (value, options) => {
       const rateType = focalRateTypeSelect.value;
       const yearDays = getFocalYearDays();
 
+      if (state.focalEngine === 'compound') {
+        const rateBasis = focalRateBasisSelect?.value ?? 'nominal_anual';
+        const frequency = focalFrequencySelect?.value ?? 'mensual';
+        const m = periodsPerYear(frequency, yearDays);
+
+        if (Number.isFinite(rate) && rate > 0) {
+          const periodic = periodicRate(rate, rateBasis, m);
+          focalConversionRate.textContent = `${formatPercent(rate, 4)} ${
+            RATE_BASES[rateBasis].label
+          } = ${formatPercent(periodic * 100, 6)} ${
+            CAPITALIZATION[frequency].label
+          }.`;
+        } else {
+          focalConversionRate.textContent = 'Ingresá una tasa para ver la conversión.';
+        }
+
+        focalConversionPeriods.textContent = `Base ${yearDays} días: ${m} ${
+          CAPITALIZATION[frequency].periodLabel
+        } por año; ${formatNumber(yearDays / m, 4)} días por período.`;
+        return;
+      }
+
       if (Number.isFinite(rate) && rate > 0) {
         const annual = toAnnualRate(rate, rateType, yearDays);
         focalConversionRate.textContent = `${formatPercent(rate, 4)} ${RATE_TYPES[rateType].label} = ${formatNumber(annual, 8)} anual.`;
@@ -1756,13 +1835,15 @@ const fieldValue = (value, options) => {
         return;
       }
 
-      const result = solveFocalSimple(values);
+      const solve = state.focalEngine === 'compound' ? solveFocalDate : solveFocalSimple;
+      const build = state.focalEngine === 'compound' ? buildFocalTimeline : buildSimpleTimeline;
+      const result = solve(values);
       if (result.ok) {
         renderFinancialTimeline(timelineContainer, result.timeline);
         return;
       }
 
-      const timeline = buildSimpleTimeline(values);
+      const timeline = build(values);
       renderFinancialTimeline(timelineContainer, timeline);
     }
 
@@ -1783,13 +1864,26 @@ const fieldValue = (value, options) => {
     }
 
     function renderFocalMovementTable(result) {
+      const isCompound = state.focalEngine === 'compound';
+      const periodUnit = isCompound
+        ? CAPITALIZATION[result.frequency]?.periodLabel ?? 'períodos'
+        : 'años';
+
       const rows = result.movements.map((movement) => {
         const original = movement.unknown
           ? 'X'
           : formatMoney(movement.amount);
-        const periods = formatNumber(Math.abs(movement.years), 6);
-        const direction =
-          movement.direction === 'futuro'
+        const periods = formatNumber(
+          Math.abs(isCompound ? movement.periods : movement.years),
+          6
+        );
+        const direction = isCompound
+          ? movement.directionLabel === 'capitalización'
+            ? 'Capitalización'
+            : movement.directionLabel === 'descuento'
+              ? 'Descuento'
+              : 'Sin traslado'
+          : movement.direction === 'futuro'
             ? 'Capitalización'
             : movement.direction === 'pasado'
               ? 'Descuento'
@@ -1800,7 +1894,7 @@ const fieldValue = (value, options) => {
           movement.dateLabel,
           original,
           direction,
-          `${formatNumber(Math.abs(movement.daysFromFocal), 2)} días = ${periods} años`,
+          `${formatNumber(Math.abs(movement.daysFromFocal), 2)} días = ${periods} ${periodUnit}`,
           formatMoney(movement.valueAtFocal),
         ];
       });
@@ -1823,13 +1917,13 @@ const fieldValue = (value, options) => {
       focalSummaryDiff.textContent = formatMoney(result.summary.difference);
       focalSummaryDate.textContent = result.timeline.focalLabel;
 
-      focalEquation.textContent = result.equation;
-      focalEquationValues.textContent = result.equationValues;
+      setMathBlock(focalEquation, result.equation);
+      setMathBlock(focalEquationValues, result.equationValues);
 
       focalDevelopment.replaceChildren(
         ...result.development.map((step) => {
           const item = document.createElement('li');
-          item.textContent = step;
+          item.innerHTML = renderMathText(step);
           return item;
         })
       );
@@ -1846,13 +1940,15 @@ const fieldValue = (value, options) => {
 
     function calculateFocal({ silent = false } = {}) {
       const values = getFocalValues();
-      const result = solveFocalSimple(values);
+      const solve = state.focalEngine === 'compound' ? solveFocalDate : solveFocalSimple;
+      const build = state.focalEngine === 'compound' ? buildFocalTimeline : buildSimpleTimeline;
+      const result = solve(values);
       clearFocalErrors();
 
       if (!result.ok) {
         showFocalErrors(result.errors);
         if (state.hasCalculatedFocal) showFocalStale();
-        const timeline = buildSimpleTimeline(values);
+        const timeline = build(values);
         renderFinancialTimeline(timelineContainer, timeline);
         if (!silent) announce('No se pudo resolver. Revisá los datos.');
         return false;
@@ -2015,13 +2111,7 @@ const fieldValue = (value, options) => {
       }
 
       if (event.target.matches('[data-movement-unknown]')) {
-        if (event.target.checked) {
-          focalMovementsContainer
-            .querySelectorAll('[data-movement-unknown]')
-            .forEach((checkbox) => {
-              if (checkbox !== event.target) checkbox.checked = false;
-            });
-        }
+        // Se permiten varias incógnitas: se resuelven todas con el mismo valor.
         updateFocalUnknownState();
       }
 

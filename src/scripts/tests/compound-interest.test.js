@@ -3,7 +3,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { solveCompound } from '../compound-interest.js';
+import { solveCompound, solveFocalDate } from '../compound-interest.js';
 
 function assertApprox(actual, expected, label = '', digits = 2) {
   const factor = 10 ** digits;
@@ -76,6 +76,132 @@ describe('solveCompound – Interés Compuesto', () => {
     assert.equal(result.ok, true, 'Debe resolver sin errores');
     // ≈ 322.16 semanas (tolerancia ±1)
     assert.ok(result.values.n > 321 && result.values.n < 324, `n ≈ 322.16 semanas, obtenido ${result.values.n}`);
+  });
+
+  // Ejercicio 4: préstamo de $78.000 al 24% nominal mensual; pagos de $18.000 a 1½ meses,
+  // $30.000 a 4 meses y X a 8 meses. Fecha focal mes 8.
+  // X = 78.000(1,02)^8 − 18.000(1,02)^6,5 − 30.000(1,02)^4 ≈ 38.443,84
+  it('Ej 4: resuelve la ecuación de valor equivalente mensual', () => {
+    const result = solveFocalDate({
+      rate: 24,
+      rateBasis: 'nominal_anual',
+      frequency: 'mensual',
+      yearDays: 360,
+      focalDate: '2026-08-29',
+      movements: [
+        { type: 'obligacion', date: '2026-01-01', amount: 78000 },
+        { type: 'pago', date: '2026-02-15', amount: 18000 },
+        { type: 'pago', date: '2026-05-01', amount: 30000 },
+        { type: 'pago', date: '2026-08-29', amount: null, unknown: true },
+      ],
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.summary.unknownAmount, 38443.84, 'X', 2);
+  });
+
+  // Ejercicio 5: pagos de $30.000 al 12/06 y $45.000 al 10/12; pago único al 05/11.
+  // 54% nominal diario (base 360): X = 30.000(1,0015)^146 + 45.000(1,0015)^-35 ≈ 80.038,94
+  it('Ej 5: resuelve la ecuación de valor equivalente diaria', () => {
+    const result = solveFocalDate({
+      rate: 54,
+      rateBasis: 'nominal_anual',
+      frequency: 'diaria',
+      yearDays: 360,
+      focalDate: '2026-11-05',
+      movements: [
+        { type: 'obligacion', date: '2026-06-12', amount: 30000 },
+        { type: 'obligacion', date: '2026-12-10', amount: 45000 },
+        { type: 'pago', date: '2026-11-05', amount: null, unknown: true },
+      ],
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.summary.unknownAmount, 80038.94, 'X', 2);
+  });
+
+  // Ejercicio 6: depósito de $25.000 al 0,75% quincenal; dos retiros iguales a los 2 y 6 meses;
+  // depósito de $20.000 a los 9 meses; saldo final de $24.894,97 a los 12 meses.
+  // Fecha focal al mes 12: X = [25.000(1,0075)^24 + 20.000(1,0075)^6 − 24.894,97] ÷ [(1,0075)^20 + (1,0075)^12]
+  it('Ej 6: resuelve dos incógnitas iguales con tasa quincenal', () => {
+    const result = solveFocalDate({
+      rate: 18,
+      rateBasis: 'nominal_anual',
+      frequency: 'quincenal',
+      yearDays: 360,
+      focalDate: '2026-12-27',
+      movements: [
+        { type: 'inversion', date: '2026-01-01', amount: 25000 },
+        { type: 'pago', date: '2026-03-02', amount: null, unknown: true },
+        { type: 'pago', date: '2026-06-30', amount: null, unknown: true },
+        { type: 'inversion', date: '2026-09-28', amount: 20000 },
+        { type: 'pago', date: '2026-12-27', amount: 24894.97 },
+      ],
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.summary.unknownAmount, 11500, 'X', 1);
+    assert.equal(
+      result.movements.filter((movement) => movement.unknown).length,
+      2,
+      'Debe haber dos incógnitas'
+    );
+  });
+
+  // Ejercicio 23: $1.500 al 1,5% efectivo mensual durante 8 meses.
+  // M = 1.500 × (1,015)^8 ≈ 1.689,74
+  it('Ej 23: calcula el valor futuro con tasa efectiva mensual', () => {
+    const result = solveCompound({
+      target: 'M',
+      yearDays: 360,
+      M: null,
+      C: 1500,
+      I: null,
+      i: 1.5,
+      n: 8,
+      rateBasis: 'efectiva_periodo',
+      frequency: 'mensual',
+      timeUnit: 'meses',
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.values.M, 1689.74, 'M', 2);
+  });
+
+  // Ejercicio 24: valor actual de $4.800 a 12 meses al 1,2% mensual.
+  // C = 4.800 ÷ (1,012)^12 ≈ 4.159,83
+  it('Ej 24: calcula el valor actual con tasa efectiva mensual', () => {
+    const result = solveCompound({
+      target: 'C',
+      yearDays: 360,
+      M: 4800,
+      C: null,
+      I: null,
+      i: 1.2,
+      n: 12,
+      rateBasis: 'efectiva_periodo',
+      frequency: 'mensual',
+      timeUnit: 'meses',
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.values.C, 4159.83, 'C', 2);
+  });
+
+  // Ejercicio 25: deudas de $2.500 hoy y $1.800 a 4 meses; pago de $2.000 hoy
+  // y X a 6 meses. Tasa efectiva mensual del 1,8%. Fecha focal mes 6.
+  // X = 2.500(1,018)^6 + 1.800(1,018)^2 − 2.000(1,018)^6 ≈ 2.421,87
+  it('Ej 25: resuelve la ecuación de valor con tasa efectiva mensual', () => {
+    const result = solveFocalDate({
+      rate: 1.8,
+      rateBasis: 'efectiva_periodo',
+      frequency: 'mensual',
+      yearDays: 360,
+      focalDate: '2026-06-30',
+      movements: [
+        { type: 'obligacion', date: '2026-01-01', amount: 2500 },
+        { type: 'obligacion', date: '2026-05-01', amount: 1800 },
+        { type: 'pago', date: '2026-01-01', amount: 2000 },
+        { type: 'pago', date: '2026-06-30', amount: null, unknown: true },
+      ],
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.summary.unknownAmount, 2421.87, 'X', 2);
   });
 
   it('devuelve error cuando faltan campos requeridos', () => {

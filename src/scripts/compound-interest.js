@@ -79,6 +79,12 @@ export const CAPITALIZATION = {
     periodSingular: 'mes',
     perYear: () => 12,
   },
+  quincenal: {
+    label: 'quincenal',
+    periodLabel: 'quincenas',
+    periodSingular: 'quincena',
+    perYear: () => 24,
+  },
   semanal: {
     label: 'semanal',
     periodLabel: 'semanas',
@@ -334,9 +340,9 @@ function buildNormalSteps({
     );
   }
 
-  steps.push(`Fórmula: ${formula.expression}.`);
-  steps.push(`Sustitución: ${formula.substitution}.`);
-  steps.push(`Operación: ${formula.operation}`);
+  steps.push(`Fórmula: $$ ${formula.expression} $$.`);
+  steps.push(`Sustitución: $$ ${formula.substitution} $$.`);
+  steps.push(`Operación: $$ ${formula.operation} $$.`);
 
   if (target === 'i') {
     const annualEffective =
@@ -356,15 +362,15 @@ function buildNormalSteps({
 
   if (!(target === 'I' && interestMode === 'difference')) {
     steps.push(
-      `Interés generado: I = M − C = ${formatMoney(M)} − ${formatMoney(C)} = ${formatMoney(I)}.`
+      `Interés generado: $$ I = M - C = ${formatMoney(M)} - ${formatMoney(C)} = ${formatMoney(I)} $$.`
     );
     const factor = Math.pow(1 + periodicPercent / 100, nPeriods);
     steps.push(
-      `Comprobación: C · (1 + i)ⁿ = ${formatMoney(C)} · ${formatNumber(factor, 8)} = ${formatMoney(M)}.`
+      `Comprobación: $$ C · (1 + i)^n = ${formatMoney(C)} · ${formatNumber(factor, 8)} = ${formatMoney(M)} $$.`
     );
   } else {
     steps.push(
-      `Monto final: M = C + I = ${formatMoney(C)} + ${formatMoney(I)} = ${formatMoney(M)}.`
+      `Monto final: $$ M = C + I = ${formatMoney(C)} + ${formatMoney(I)} = ${formatMoney(M)} $$.`
     );
   }
 
@@ -753,10 +759,14 @@ export function solveFocalDate(input) {
     errors.movements = 'Agregá al menos un movimiento.';
   }
 
+  // Puede haber varias incógnitas: se resuelven todas con el mismo valor.
   const unknownMovements = movements.filter((movement) => movement.unknown);
   if (unknownMovements.length > 1) {
-    errors.movements =
-      'Solo puede haber una incógnita por ecuación de valor.';
+    const unknownTypes = new Set(unknownMovements.map((movement) => movement.type));
+    if (unknownTypes.size > 1) {
+      errors.movements =
+        'Las incógnitas deben ser todas del mismo tipo de movimiento.';
+    }
   }
 
   movements.forEach((movement, index) => {
@@ -832,15 +842,41 @@ export function solveFocalDate(input) {
     .filter((movement) => movement.side === 'B' && !movement.unknown)
     .reduce((sum, movement) => sum + movement.valueAtFocal, 0);
 
-  const unknown = enriched.find((movement) => movement.unknown);
+  // Todas las filas marcadas como incógnita comparten el mismo valor X. Eso
+  // permite resolver enunciados del tipo "dos retiros iguales".
+  const unknowns = enriched.filter((movement) => movement.unknown);
+  const unknown = unknowns[0] ?? null;
   let unknownAtFocal = null;
   let unknownAmount = null;
   let totalA = sumA;
   let totalB = sumB;
 
-  if (unknown) {
-    const otherSide = unknown.side === 'A' ? sumB : sumA;
-    const sameSide = unknown.side === 'A' ? sumA : sumB;
+  if (unknowns.length > 0) {
+    const sides = new Set(unknowns.map((movement) => movement.side));
+    if (sides.size > 1) {
+      return {
+        ok: false,
+        errors: {
+          general:
+            'Las incógnitas deben estar todas del mismo lado de la ecuación. Revisá los tipos de movimiento.',
+        },
+        mode: 'focal',
+        timeline,
+        frequency,
+        rateBasis,
+        yearDays,
+        periodsPerYear: m,
+        ratePercent,
+      };
+    }
+
+    const side = unknowns[0].side;
+    const otherSide = side === 'A' ? sumB : sumA;
+    const sameSide = side === 'A' ? sumA : sumB;
+    const factorSum = unknowns.reduce(
+      (sum, movement) => sum + movement.factor,
+      0
+    );
     unknownAtFocal = otherSide - sameSide;
 
     if (!(Number.isFinite(unknownAtFocal) && unknownAtFocal > 0)) {
@@ -860,7 +896,7 @@ export function solveFocalDate(input) {
       };
     }
 
-    unknownAmount = unknownAtFocal / unknown.factor;
+    unknownAmount = factorSum > 0 ? unknownAtFocal / factorSum : null;
 
     if (!(Number.isFinite(unknownAmount) && unknownAmount > 0)) {
       return {
@@ -878,10 +914,12 @@ export function solveFocalDate(input) {
       };
     }
 
-    unknown.valueAtFocal = unknownAtFocal;
-    unknown.amount = unknownAmount;
+    unknowns.forEach((movement) => {
+      movement.amount = unknownAmount;
+      movement.valueAtFocal = unknownAmount * movement.factor;
+    });
 
-    if (unknown.side === 'A') totalA += unknownAtFocal;
+    if (side === 'A') totalA += unknownAtFocal;
     else totalB += unknownAtFocal;
   }
 
@@ -910,27 +948,46 @@ export function solveFocalDate(input) {
   }`;
 
   const development = [];
+  const multipleUnknowns = unknowns.length > 1;
+  const factorSumText = multipleUnknowns
+    ? unknowns.map((movement) => formatNumber(movement.factor, 8)).join(' + ')
+    : null;
+
   if (unknown) {
-    development.push(`Ecuación: ${equation}.`);
-    development.push(`Valores en la fecha focal: ${equationValues}.`);
-    development.push(
-      `Valor de la incógnita en la fecha focal: X_focal = ${formatMoney(
-        unknownAtFocal
-      )}.`
-    );
-    development.push(
-      `Valor de la incógnita en su fecha (${unknown.dateLabel}): X = X_focal / ${formatNumber(
-        unknown.factor,
-        8
-      )} = ${formatMoney(unknownAmount)}.`
-    );
+    development.push(`Ecuación: $$ ${equation} $$.`);
+    development.push(`Valores en la fecha focal: $$ ${equationValues} $$.`);
+
+    if (multipleUnknowns) {
+      development.push(
+        `Valor conjunto de las ${unknowns.length} incógnitas iguales en la fecha focal: $$ X · (${factorSumText}) = ${formatMoney(
+          unknownAtFocal
+        )} $$.`
+      );
+      development.push(
+        `Cada incógnita: $$ X = ${formatMoney(
+          unknownAtFocal
+        )} ÷ (${factorSumText}) = ${formatMoney(unknownAmount)} $$.`
+      );
+    } else {
+      development.push(
+        `Valor de la incógnita en la fecha focal: $$ X_{focal} = ${formatMoney(
+          unknownAtFocal
+        )} $$.`
+      );
+      development.push(
+        `Valor de la incógnita en su fecha (${unknown.dateLabel}): $$ X = X_{focal} / ${formatNumber(
+          unknown.factor,
+          8
+        )} = ${formatMoney(unknownAmount)} $$.`
+      );
+    }
   } else {
-    development.push(`Ecuación: ${equation}.`);
-    development.push(`Valores en la fecha focal: ${equationValues}.`);
+    development.push(`Ecuación: $$ ${equation} $$.`);
+    development.push(`Valores en la fecha focal: $$ ${equationValues} $$.`);
     development.push(
-      `Diferencia (pagos − obligaciones): ${formatMoney(
+      `Diferencia (pagos − obligaciones): $$ ${formatMoney(
         totalB
-      )} − ${formatMoney(totalA)} = ${formatMoney(difference)}.`
+      )} - ${formatMoney(totalA)} = ${formatMoney(difference)} $$.`
     );
   }
 
@@ -973,43 +1030,58 @@ export function solveFocalDate(input) {
       `${typeLabel} del ${movement.dateLabel} por ${amountText}: k = ${absDays} días ÷ ${formatNumber(
         periodDays,
         4
-      )} días/período = ${absPeriods} períodos → ${direction} (${formulaText}) = ${formatMoney(
+      )} días/período = ${absPeriods} períodos → ${direction}: $$ ${formulaText} = ${formatMoney(
         movement.valueAtFocal
-      )}.`
+      )} $$.`
     );
   });
 
-  steps.push(`Ecuación de valor: ${equation}.`);
-  steps.push(`Valores equivalentes en la fecha focal: ${equationValues}.`);
+  steps.push(`Ecuación de valor: $$ ${equation} $$.`);
+  steps.push(`Valores equivalentes en la fecha focal: $$ ${equationValues} $$.`);
 
   if (unknown) {
-    steps.push(
-      `Incógnita en la fecha focal: X_focal = ${formatMoney(
-        unknownAtFocal
-      )}.`
-    );
-    steps.push(
-      `Incógnita en su fecha (${unknown.dateLabel}): X = ${formatMoney(
-        unknownAmount
-      )}.`
-    );
+    if (multipleUnknowns) {
+      steps.push(
+        `Las ${unknowns.length} incógnitas iguales suman en la fecha focal: $$ X · (${factorSumText}) = ${formatMoney(
+          unknownAtFocal
+        )} $$.`
+      );
+      steps.push(
+        `Cada incógnita: $$ X = ${formatMoney(unknownAmount)} $$.`
+      );
+    } else {
+      steps.push(
+        `Incógnita en la fecha focal: $$ X_{focal} = ${formatMoney(
+          unknownAtFocal
+        )} $$.`
+      );
+      steps.push(
+        `Incógnita en su fecha (${unknown.dateLabel}): $$ X = ${formatMoney(
+          unknownAmount
+        )} $$.`
+      );
+    }
   } else {
     steps.push(
-      `Diferencia en la fecha focal: ${formatMoney(
+      `Diferencia en la fecha focal: $$ ${formatMoney(
         totalB
-      )} − ${formatMoney(totalA)} = ${formatMoney(difference)}.`
+      )} - ${formatMoney(totalA)} = ${formatMoney(difference)} $$.`
     );
   }
 
   let result;
   if (unknown) {
     result = {
-      label: 'Valor de la incógnita',
+      label: multipleUnknowns ? 'Valor de cada incógnita' : 'Valor de la incógnita',
       value: unknownAmount,
       formatted: formatMoney(unknownAmount),
-      note: `Equivale a ${formatMoney(
-        unknownAtFocal
-      )} en la fecha focal (${timeline.focalLabel}).`,
+      note: multipleUnknowns
+        ? `Cada una de las ${unknowns.length} incógnitas. En conjunto suman ${formatMoney(
+            unknownAtFocal
+          )} en la fecha focal (${timeline.focalLabel}).`
+        : `Equivale a ${formatMoney(
+            unknownAtFocal
+          )} en la fecha focal (${timeline.focalLabel}).`,
     };
   } else if (balanced) {
     result = {

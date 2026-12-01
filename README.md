@@ -46,15 +46,19 @@ src/
 │   ├── Catalog.astro
 │   ├── Hero.astro
 │   ├── MathFormula.astro         # Renderiza LaTeX con KaTeX en el build
-│   ├── SimpleInterestCalculator.astro
+│   ├── SimpleInterestCalculator.astro   # Interés simple + fecha focal (simple o compuesta)
+│   ├── CompoundFocalCalculator.astro    # Envoltorio de la anterior con focalEngine="compound"
 │   ├── CompoundInterestCalculator.astro
+│   ├── AnnuityCalculator.astro          # Anualidades vencidas y anticipadas
 │   └── DiscountCalculator.astro
 ├── data/           # Datos estáticos del curso
 │   ├── catalog.js           # Unidades y tarjetas del catálogo
 │   ├── topics.js            # Teoría: concepto, fórmulas, símbolos y tipos
 │   ├── formula-latex.js     # Traducción de expresiones a LaTeX
-│   ├── exercises.js         # Ejercicios de interés simple
+│   ├── exercises.js         # Ejercicios de interés simple (incluye fecha focal simple)
 │   ├── compound-exercises.js
+│   ├── compound-focal-exercises.js  # Ecuaciones de valor con interés compuesto
+│   ├── annuity-exercises.js         # Anualidades
 │   ├── discount-exercises.js
 │   └── exercise-catalog.js  # Mapa ejercicio → calculadora → ruta
 ├── layouts/
@@ -67,11 +71,16 @@ src/
 │           └── [slug].astro          # Ejercicios individuales con calculadora
 ├── scripts/        # Motores de cálculo, gráficos y utilidades
 │   ├── finance-utils.js
+│   ├── formula-to-latex.js           # Convierte fórmulas de texto a LaTeX
+│   ├── math-text.js                  # Renderiza KaTeX en los procedimientos
 │   ├── simple-interest.js
 │   ├── compound-interest.js
+│   ├── annuity.js
 │   ├── discount.js
 │   └── tests/                        # Tests unitarios (node --test)
-│       ├── formula-latex.test.js     # Cobertura y validez del LaTeX
+│       ├── formula-latex.test.js     # Cobertura y validez del LaTeX de teoría
+│       ├── formula-to-latex.test.js  # Conversión de fórmulas de ejercicios
+│       └── exercise-catalog.test.js  # Integridad del catálogo de ejercicios
 └── styles/
     └── global.css  # Tokens de diseño (@theme)
 ```
@@ -98,14 +107,16 @@ Los 12 temas del catálogo tienen contenido completo.
 
 ### Fórmulas matemáticas con KaTeX
 
-Las fórmulas se renderizan en el build con **KaTeX**, así que el visitante no descarga JavaScript de matemáticas.
+Las fórmulas de teoría se renderizan en el build con **KaTeX**. Las calculadoras, además, renderizan con KaTeX las fórmulas del procedimiento en el navegador (solo en las páginas de ejercicios).
 
-- `src/data/formula-latex.js` traduce cada `expression` de texto plano a LaTeX. La clave debe coincidir exactamente con la expresión.
+- `src/data/formula-latex.js` traduce cada `expression` de teoría de texto plano a LaTeX. La clave debe coincidir exactamente con la expresión.
 - `src/components/MathFormula.astro` convierte el LaTeX a HTML + MathML accesible con `katex.renderToString`.
+- `src/scripts/formula-to-latex.js` hace lo mismo para las fórmulas dinámicas de las calculadoras: montos con `$`, comas decimales, `×`, `÷`, `·`, `ⁿ`, logaritmos y palabras como “anual” o “meses”.
+- `src/scripts/math-text.js` renderiza los pasos que incluyen fórmulas entre `$$…$$`. `renderStepsList` y los bloques “Fórmula utilizada” usan ese helper.
 - `BaseLayout.astro` importa `katex/dist/katex.min.css`.
-- Si una expresión no tiene traducción, se muestra como texto plano con el estilo anterior. Esto se usa a propósito en frases descriptivas como `período de pago = período de capitalización`.
+- Si una expresión de teoría no tiene traducción, se muestra como texto plano con el estilo anterior. Esto se usa a propósito en frases descriptivas como `período de pago = período de capitalización`.
 - El campo opcional `simple` agrega una línea **“En simple:”** con la fórmula explicada en palabras, pensada para quien recién empieza.
-- El test `formula-latex.test.js` verifica que toda fórmula matemática tenga traducción y que el LaTeX sea válido.
+- El test `formula-latex.test.js` verifica que toda fórmula de teoría tenga traducción y que el LaTeX sea válido; `formula-to-latex.test.js` cubre el conversor de los procedimientos.
 
 ### Tipos dentro de un tema
 
@@ -125,13 +136,40 @@ Cada entrada define `id`, `name`, `tagline`, `whatIs`, `example`, `formulas` y `
 
 Las fórmulas de cada tipo usan la misma estructura que las del tema (`title`, `expression`, `simple`, `note`) y se renderizan con KaTeX.
 
+## Ejercicios y calculadoras
+
+Hay **25 ejercicios** en la unidad 1, generados desde `src/data/exercise-catalog.js`. Cada fuente de datos agrupa los ejercicios de un tema y el campo `page` indica qué calculadora los resuelve:
+
+| Fuente | Calculadora (`page`) | Ejercicios |
+|---|---|---|
+| `exercises.js` | `interes-simple` | 1–7, 10–12 y 16–17 |
+| `discount-exercises.js` | `descuento-simple` | 8–9 |
+| `compound-exercises.js` | `interes-compuesto` | 13–15 y 23–24 |
+| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20 y 25 |
+| `annuity-exercises.js` | `anualidades` | 21–22 |
+
+Los ejercicios nuevos se agregan al final de `unitSources` para no mover las URLs existentes.
+
+`SimpleInterestCalculator.astro` resuelve tanto el interés simple clásico como las **ecuaciones de valor con fecha focal**. La prop `focalEngine` decide el motor de traslado:
+
+| `focalEngine` | Motor | Tasas |
+|---|---|---|
+| `simple` (por defecto) | `solveFocalSimple` / `buildSimpleTimeline` | anual, mensual o semanal |
+| `compound` | `solveFocalDate` / `buildFocalTimeline` | nominal o efectiva anual + capitalización (anual, semestral, bimestral, trimestral, mensual, quincenal, semanal o diaria) |
+
+`CompoundFocalCalculator.astro` es un envoltorio de una línea que pasa `focalEngine="compound"`, para que la página del ejercicio elija la calculadora sin duplicar el componente.
+
+`AnnuityCalculator.astro` resuelve **anualidades simples** con `solveAnnuity`: valor actual (`C`) o monto acumulado (`M`), con pagos vencidos o anticipados, a partir del pago periódico `R`, la tasa del período `i` y la cantidad de pagos `n`.
+
+Los ejercicios con `mode: 'focal'` declaran un objeto `focal` con `focalDate`, `movements` y la tasa (más `rateBasis`/`frequency` en el caso compuesto). Los movimientos con `unknown: true` son la incógnita; si hay **varios**, todos se resuelven con el mismo valor (por ejemplo, dos retiros iguales).
+
 ## Rutas generadas (SSG)
 
 | Ruta | Descripción |
 |---|---|
 | `/` | Página principal con catálogo de temas |
 | `/unidad-1/<slug>` | Página de teoría por tema |
-| `/unidad-1/ejercicios/ejercicio-<n>` | Ejercicio individual (1–16) |
+| `/unidad-1/ejercicios/ejercicio-<n>` | Ejercicio individual (1–25) |
 
 ## Tests
 
@@ -139,16 +177,16 @@ Los tests están en `src/scripts/tests/` y usan `node:test` nativo (sin dependen
 
 ```bash
 pnpm test
-# → 18 tests, 0 failing
+# → 40 tests, 0 failing
 ```
 
-Cobertura: `solveExercise` (interés simple), `solveCompound` (interés compuesto), `solveDiscount` (descuento simple) y el mapeo de fórmulas a LaTeX (`formula-latex`).
+Cobertura: `solveExercise` y `solveFocalSimple` (interés simple), `solveCompound` y `solveFocalDate` (interés compuesto), `solveAnnuity` (anualidades), `solveDiscount` (descuento simple), el mapeo de fórmulas de teoría a LaTeX (`formula-latex`), el conversor de fórmulas de los procedimientos (`formula-to-latex`) y la integridad del catálogo de ejercicios (`exercise-catalog`: numeración, slugs, duplicados y datos mínimos).
 
 ## Verificación
 
 ```bash
-pnpm build   # → 28 páginas generadas
-pnpm test    # → 18 tests, 0 failing
+pnpm build   # → 38 páginas generadas
+pnpm test    # → 40 tests, 0 failing
 ```
 
 La página de tipos de anualidades está disponible en:

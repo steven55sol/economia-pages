@@ -459,27 +459,27 @@ export function solveDiscount(input = {}) {
     );
   }
 
-  steps.push(`Fórmula: ${formula.expression}.`);
-  steps.push(`Sustitución: ${formula.substitution}.`);
+  steps.push(`Fórmula: $$ ${formula.expression} $$.`);
+  steps.push(`Sustitución: $$ ${formula.substitution} $$.`);
   steps.push(`Resultado: ${targetLabel} = ${resultFormatted}.`);
   steps.push(
-    `Valor efectivo: C = M − D = ${formatMoney(M)} − ${formatMoney(D)} = ${formatMoney(C)}.`
+    `Valor efectivo: $$ C = M - D = ${formatMoney(M)} - ${formatMoney(D)} = ${formatMoney(C)} $$.`
   );
   steps.push(
-    `Valor nominal: M = C + D = ${formatMoney(C)} + ${formatMoney(D)} = ${formatMoney(M)}.`
+    `Valor nominal: $$ M = C + D = ${formatMoney(C)} + ${formatMoney(D)} = ${formatMoney(M)} $$.`
   );
 
   if (rateIndependent) {
     steps.push(
-      `Comprobación: C + D = ${formatMoney(C)} + ${formatMoney(D)} = ${formatMoney(M)}.`
+      `Comprobación: $$ C + D = ${formatMoney(C)} + ${formatMoney(D)} = ${formatMoney(M)} $$.`
     );
   } else if (criterion === 'comercial') {
     steps.push(
-      `Comprobación: C ÷ (1 − d · n) = ${formatMoney(C)} ÷ ${formatNumber(1 - rateAnnual * nYears, 8)} = ${formatMoney(M)}.`
+      `Comprobación: $$ C ÷ (1 - d · n) = ${formatMoney(C)} ÷ ${formatNumber(1 - rateAnnual * nYears, 8)} = ${formatMoney(M)} $$.`
     );
   } else {
     steps.push(
-      `Comprobación: C · (1 + i · n) = ${formatMoney(C)} · ${formatNumber(1 + rateAnnual * nYears, 8)} = ${formatMoney(M)}.`
+      `Comprobación: $$ C · (1 + i · n) = ${formatMoney(C)} · ${formatNumber(1 + rateAnnual * nYears, 8)} = ${formatMoney(M)} $$.`
     );
   }
 
