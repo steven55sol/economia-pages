@@ -97,6 +97,18 @@ const unitSources = {
       page: 'interes-compuesto-focal',
       exercises: [compoundFocalExercises[4]],
     },
+    {
+      topicId: 'interes-simple',
+      topic: 'Interés simple',
+      page: 'interes-simple',
+      exercises: [simpleInterestExercises[12], simpleInterestExercises[13]],
+    },
+    {
+      topicId: 'ecuaciones-de-valor',
+      topic: 'Ecuaciones de valor',
+      page: 'interes-simple',
+      exercises: [simpleInterestExercises[14]],
+    },
   ],
 };
 

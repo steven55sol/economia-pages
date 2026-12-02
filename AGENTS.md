@@ -151,13 +151,13 @@ Cuando `exerciseId` está definido, la calculadora lee `root.dataset.initialExer
 
 Los ejercicios se generan estáticamente desde `src/data/exercise-catalog.js`:
 
-- **28 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
-- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-28`.
+- **31 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
+- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-31`.
 - La página `[unit]/ejercicios/[slug].astro` selecciona la calculadora correcta según `exercise.page`.
 
 | Fuente | `page` | Ejercicios |
 |---|---|---|
-| `exercises.js` | `interes-simple` | 1–7, 10–12, 16–17 |
+| `exercises.js` | `interes-simple` | 1–7, 10–12, 16–17, 29–31 |
 | `discount-exercises.js` | `descuento-simple` | 8–9 |
 | `compound-exercises.js` | `interes-compuesto` | 13–15, 23–24, 26–27 |
 | `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25, 28 |
@@ -171,7 +171,7 @@ Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `mov
 
 ```bash
 pnpm dev       # Servidor de desarrollo
-pnpm build     # Build de producción (41 páginas)
+pnpm build     # Build de producción (44 páginas)
 pnpm preview   # Previsualizar el build
 pnpm test      # Tests unitarios (node --test)
 ```
@@ -182,7 +182,7 @@ Los tests se ubican en `src/scripts/tests/` y usan `node:test` y `node:assert` n
 
 Cubren:
 
-- `simple-interest.test.js` — 10 casos de `solveExercise` y `solveFocalSimple` (Ej 1–7, Ej 11–12 + validación de errores)
+- `simple-interest.test.js` — 13 casos de `solveExercise` y `solveFocalSimple` (Ej 1–7, Ej 11–12, Ej 29–31 + validación de errores)
 - `compound-interest.test.js` — 13 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–28 + validación de errores)
 - `annuity.test.js` — 5 casos de `solveAnnuity` (valor actual y monto, vencida y anticipada, tasa cero + validación de errores)
 - `discount.test.js` — 4 casos de `solveDiscount` (Ej 1–2, verificación cruzada + validación de errores)
@@ -190,7 +190,7 @@ Cubren:
 - `formula-latex.test.js` — 2 casos (cobertura y validez del LaTeX de teoría)
 - `formula-to-latex.test.js` — 3 casos (conversión de montos, logaritmos y validez del LaTeX en KaTeX)
 
-Total: **43 tests**.
+Total: **46 tests**.
 
 Ejecutar manualmente:
 
@@ -314,3 +314,15 @@ $env:PATH = "C:\Users\Alex\AppData\Roaming\fnm\node-versions\v24.22.3\installati
 - **Datos**: agregados `ejercicio-6` y `ejercicio-7` en `compound-exercises.js`, y `ejercicio-8` en `compound-focal-exercises.js` (fecha focal 29/08/2026, base 360). `exercise-catalog.js` mantiene los `slice()` y suma las nuevas fuentes al final.
 - **Tests**: 3 casos nuevos en `compound-interest.test.js` (Ej 26–28). Total: **43 tests**.
 - **Verificación**: `pnpm build` genera 41 páginas y `pnpm test` pasa 43/43.
+
+### Sesión 8
+
+- **Ejercicios nuevos (3)**: agregados al final del catálogo para conservar las URLs anteriores.
+  - Ej. 29: tasa anual de interés simple de $110.000 que producen $39.875 en 2 años y 5 meses (`i = 15% anual`).
+  - Ej. 30: valor presente de $1.500 a 9 meses al 6% simple anual (`C ≈ $1.435,41`).
+  - Ej. 31: saldo y interés neto al 9 de mayo de los depósitos de Adriana, con i = 12,48% simple anual (`saldo ≈ $16.125,91`; interés neto ≈ `$625,91`).
+- **Datos**: agregados `ejercicio-13`, `ejercicio-14` (modo normal) y `ejercicio-15` (modo focal) en `exercises.js`; las nuevas fuentes se suman al final de `unitSources` para no mover las URLs.
+- **Fecha focal simple**: el Ej. 31 replica el esquema de la página 12 (depósitos como inversiones, retiro como pago y saldo como recepción incógnita), con base comercial de 360 días (145, 101 y 59 días hasta el 9 de mayo).
+- **Fórmulas**: los pasos del Ej. 29 (`i = I ÷ (C × n)`) y del Ej. 31 se renderizan con KaTeX; se revisaron 21 fórmulas sin errores.
+- **Tests**: 3 casos nuevos en `simple-interest.test.js` (Ej 29–31). Total: **46 tests**.
+- **Verificación**: `pnpm build` genera 44 páginas y `pnpm test` pasa 46/46.
