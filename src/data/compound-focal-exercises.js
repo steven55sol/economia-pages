@@ -192,4 +192,52 @@ export const compoundFocalExercises = [
       ],
     },
   },
+  {
+    id: 'ejercicio-8',
+    title: 'Ejercicio 8',
+    mode: 'focal',
+    statement:
+      'Diseñe una línea de tiempo para una deuda con tres pagos: $700 en 2 meses, $900 en 5 meses y $1.100 en 8 meses. Exprese el valor equivalente en el mes 8 al 1% mensual.',
+    yearDays: 360,
+    currency: 'USD',
+    note: 'La tasa es efectiva mensual: i = 1% = 0,01 por mes. Fecha focal: 29/08/2026 (8 meses de 30 días desde el 01/01/2026). Los pagos de 2 y 5 meses se capitalizan 6 y 3 meses, respectivamente; el pago del mes 8 está en la fecha focal. La incógnita X es el pago único equivalente en el mes 8.',
+    focal: {
+      rate: 1,
+      rateBasis: 'efectiva_periodo',
+      frequency: 'mensual',
+      yearDays: 360,
+      focalDate: '2026-08-29',
+      movements: [
+        {
+          id: 'e8-pago-1',
+          type: 'obligacion',
+          date: '2026-03-02',
+          amount: 700,
+          description: 'Pago a los 2 meses',
+        },
+        {
+          id: 'e8-pago-2',
+          type: 'obligacion',
+          date: '2026-05-31',
+          amount: 900,
+          description: 'Pago a los 5 meses',
+        },
+        {
+          id: 'e8-pago-3',
+          type: 'obligacion',
+          date: '2026-08-29',
+          amount: 1100,
+          description: 'Pago a los 8 meses',
+        },
+        {
+          id: 'e8-equivalente',
+          type: 'pago',
+          date: '2026-08-29',
+          amount: null,
+          unknown: true,
+          description: 'Valor equivalente X en el mes 8',
+        },
+      ],
+    },
+  },
 ];

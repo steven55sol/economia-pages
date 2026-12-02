@@ -85,6 +85,18 @@ const unitSources = {
       page: 'interes-compuesto-focal',
       exercises: [compoundFocalExercises[3]],
     },
+    {
+      topicId: 'interes-compuesto',
+      topic: 'Interés compuesto',
+      page: 'interes-compuesto',
+      exercises: [compoundInterestExercises[5], compoundInterestExercises[6]],
+    },
+    {
+      topicId: 'ecuaciones-de-valor-equivalente',
+      topic: 'Ecuaciones de valor equivalente',
+      page: 'interes-compuesto-focal',
+      exercises: [compoundFocalExercises[4]],
+    },
   ],
 };
 

@@ -138,14 +138,14 @@ Las fórmulas de cada tipo usan la misma estructura que las del tema (`title`, `
 
 ## Ejercicios y calculadoras
 
-Hay **25 ejercicios** en la unidad 1, generados desde `src/data/exercise-catalog.js`. Cada fuente de datos agrupa los ejercicios de un tema y el campo `page` indica qué calculadora los resuelve:
+Hay **28 ejercicios** en la unidad 1, generados desde `src/data/exercise-catalog.js`. Cada fuente de datos agrupa los ejercicios de un tema y el campo `page` indica qué calculadora los resuelve:
 
 | Fuente | Calculadora (`page`) | Ejercicios |
 |---|---|---|
 | `exercises.js` | `interes-simple` | 1–7, 10–12 y 16–17 |
 | `discount-exercises.js` | `descuento-simple` | 8–9 |
-| `compound-exercises.js` | `interes-compuesto` | 13–15 y 23–24 |
-| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20 y 25 |
+| `compound-exercises.js` | `interes-compuesto` | 13–15, 23–24 y 26–27 |
+| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25 y 28 |
 | `annuity-exercises.js` | `anualidades` | 21–22 |
 
 Los ejercicios nuevos se agregan al final de `unitSources` para no mover las URLs existentes.
@@ -169,7 +169,7 @@ Los ejercicios con `mode: 'focal'` declaran un objeto `focal` con `focalDate`, `
 |---|---|
 | `/` | Página principal con catálogo de temas |
 | `/unidad-1/<slug>` | Página de teoría por tema |
-| `/unidad-1/ejercicios/ejercicio-<n>` | Ejercicio individual (1–25) |
+| `/unidad-1/ejercicios/ejercicio-<n>` | Ejercicio individual (1–28) |
 
 ## Tests
 
@@ -177,7 +177,7 @@ Los tests están en `src/scripts/tests/` y usan `node:test` nativo (sin dependen
 
 ```bash
 pnpm test
-# → 40 tests, 0 failing
+# → 43 tests, 0 failing
 ```
 
 Cobertura: `solveExercise` y `solveFocalSimple` (interés simple), `solveCompound` y `solveFocalDate` (interés compuesto), `solveAnnuity` (anualidades), `solveDiscount` (descuento simple), el mapeo de fórmulas de teoría a LaTeX (`formula-latex`), el conversor de fórmulas de los procedimientos (`formula-to-latex`) y la integridad del catálogo de ejercicios (`exercise-catalog`: numeración, slugs, duplicados y datos mínimos).
@@ -185,8 +185,8 @@ Cobertura: `solveExercise` y `solveFocalSimple` (interés simple), `solveCompoun
 ## Verificación
 
 ```bash
-pnpm build   # → 38 páginas generadas
-pnpm test    # → 40 tests, 0 failing
+pnpm build   # → 41 páginas generadas
+pnpm test    # → 43 tests, 0 failing
 ```
 
 La página de tipos de anualidades está disponible en:

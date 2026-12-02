@@ -204,6 +204,76 @@ describe('solveCompound – Interés Compuesto', () => {
     assertApprox(result.summary.unknownAmount, 2421.87, 'X', 2);
   });
 
+  // Ejercicio 26: comparar $3.600 hoy con $4.000 a 9 meses al 1,1% efectivo mensual.
+  // C = 4.000 ÷ (1,011)^9 ≈ 3.624,93 (la oferta B supera a A por ≈ 24,93).
+  it('Ej 26: calcula el valor actual de una oferta para comparar', () => {
+    const result = solveCompound({
+      target: 'C',
+      yearDays: 360,
+      M: 4000,
+      C: null,
+      I: null,
+      i: 1.1,
+      n: 9,
+      rateBasis: 'efectiva_periodo',
+      frequency: 'mensual',
+      timeUnit: 'meses',
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.values.C, 3624.93, 'C', 2);
+    assertApprox(result.values.C - 3600, 24.93, 'diferencia', 2);
+  });
+
+  // Ejercicio 27: $2.200 se convierten en $2.600 en 10 meses.
+  // i = (2.600 ÷ 2.200)^(1/10) − 1 ≈ 0,016846 → 1,6846% mensual.
+  it('Ej 27: calcula la tasa efectiva mensual', () => {
+    const result = solveCompound({
+      target: 'i',
+      yearDays: 360,
+      M: 2600,
+      C: 2200,
+      I: null,
+      i: null,
+      n: 10,
+      rateBasis: 'efectiva_periodo',
+      frequency: 'mensual',
+      timeUnit: 'meses',
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.values.i, 1.6846, 'i', 4);
+  });
+
+  // Ejercicio 28: deuda con pagos de $700 a 2 meses, $900 a 5 meses y $1.100 a 8
+  // meses; valor equivalente en el mes 8 al 1% efectivo mensual.
+  // X = 700(1,01)^6 + 900(1,01)^3 + 1.100 ≈ 2.770,34
+  it('Ej 28: calcula el valor equivalente en la fecha focal', () => {
+    const result = solveFocalDate({
+      rate: 1,
+      rateBasis: 'efectiva_periodo',
+      frequency: 'mensual',
+      yearDays: 360,
+      focalDate: '2026-08-29',
+      movements: [
+        { type: 'obligacion', date: '2026-03-02', amount: 700 },
+        { type: 'obligacion', date: '2026-05-31', amount: 900 },
+        { type: 'obligacion', date: '2026-08-29', amount: 1100 },
+        { type: 'pago', date: '2026-08-29', amount: null, unknown: true },
+      ],
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.summary.unknownAmount, 2770.34, 'X', 2);
+    const periods = result.movements.map((movement) =>
+      Math.round(movement.periods)
+    );
+    assert.deepEqual(periods, [6, 3, 0, 0]);
+    assert.ok(
+      result.movements
+        .slice(0, 2)
+        .every((movement) => movement.direction === 'capitalización'),
+      'Los pagos anteriores a la fecha focal se capitalizan hacia adelante'
+    );
+  });
+
   it('devuelve error cuando faltan campos requeridos', () => {
     const result = solveCompound({
       target: 'M',

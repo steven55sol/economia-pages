@@ -151,16 +151,16 @@ Cuando `exerciseId` está definido, la calculadora lee `root.dataset.initialExer
 
 Los ejercicios se generan estáticamente desde `src/data/exercise-catalog.js`:
 
-- **25 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
-- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-25`.
+- **28 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
+- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-28`.
 - La página `[unit]/ejercicios/[slug].astro` selecciona la calculadora correcta según `exercise.page`.
 
 | Fuente | `page` | Ejercicios |
 |---|---|---|
 | `exercises.js` | `interes-simple` | 1–7, 10–12, 16–17 |
 | `discount-exercises.js` | `descuento-simple` | 8–9 |
-| `compound-exercises.js` | `interes-compuesto` | 13–15, 23–24 |
-| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25 |
+| `compound-exercises.js` | `interes-compuesto` | 13–15, 23–24, 26–27 |
+| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25, 28 |
 | `annuity-exercises.js` | `anualidades` | 21–22 |
 
 Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `movements`, tasa y, en el caso compuesto, `rateBasis`/`frequency`). Los movimientos con `unknown: true` son la incógnita: puede haber una o varias (por ejemplo, dos retiros iguales) y todas se resuelven con el mismo valor.
@@ -171,7 +171,7 @@ Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `mov
 
 ```bash
 pnpm dev       # Servidor de desarrollo
-pnpm build     # Build de producción (38 páginas)
+pnpm build     # Build de producción (41 páginas)
 pnpm preview   # Previsualizar el build
 pnpm test      # Tests unitarios (node --test)
 ```
@@ -183,14 +183,14 @@ Los tests se ubican en `src/scripts/tests/` y usan `node:test` y `node:assert` n
 Cubren:
 
 - `simple-interest.test.js` — 10 casos de `solveExercise` y `solveFocalSimple` (Ej 1–7, Ej 11–12 + validación de errores)
-- `compound-interest.test.js` — 10 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–25 + validación de errores)
+- `compound-interest.test.js` — 13 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–28 + validación de errores)
 - `annuity.test.js` — 5 casos de `solveAnnuity` (valor actual y monto, vencida y anticipada, tasa cero + validación de errores)
 - `discount.test.js` — 4 casos de `solveDiscount` (Ej 1–2, verificación cruzada + validación de errores)
 - `exercise-catalog.test.js` — 6 casos de integridad del catálogo (conteo, numeración, slugs, duplicados, páginas válidas, configuración focal)
 - `formula-latex.test.js` — 2 casos (cobertura y validez del LaTeX de teoría)
 - `formula-to-latex.test.js` — 3 casos (conversión de montos, logaritmos y validez del LaTeX en KaTeX)
 
-Total: **40 tests**.
+Total: **43 tests**.
 
 Ejecutar manualmente:
 
@@ -302,3 +302,15 @@ $env:PATH = "C:\Users\Alex\AppData\Roaming\fnm\node-versions\v24.22.3\installati
 - **KaTeX en los procedimientos**: creado `src/scripts/formula-to-latex.js` (conversor de texto plano a LaTeX) y `src/scripts/math-text.js` (`renderMath`, `renderMathText`, `setMathBlock`). Los motores marcan las fórmulas con `$$…$$`; `renderStepsList` y los bloques “Fórmula utilizada” las renderizan con KaTeX en el cliente.
 - **Tests**: 3 casos nuevos en `compound-interest.test.js` (Ej 23–25) y `formula-to-latex.test.js` (3 casos). Total: **40 tests**.
 - **Verificación**: `pnpm build` genera 38 páginas y `pnpm test` pasa 40/40.
+
+### Sesión 7
+
+- **Ejercicios nuevos (3)**: agregados al final del catálogo para conservar las URLs anteriores.
+  - Ej. 26: comparación de dos ofertas ($3.600 hoy vs. $4.000 a 9 meses al 1,1% mensual); se calcula el valor actual de la oferta B (`C ≈ $3.624,93`) y se concluye que B es mayor (diferencia ≈ $24,93).
+  - Ej. 27: tasa efectiva mensual de una inversión de $2.200 que llega a $2.600 en 10 meses (`i ≈ 1,6846%`).
+  - Ej. 28: línea de tiempo de una deuda con tres pagos ($700 a 2 meses, $900 a 5 meses y $1.100 a 8 meses); valor equivalente en el mes 8 al 1% mensual (`X ≈ $2.770,34`).
+- **Tasa objetivo (`target: 'i'`)**: el Ej. 27 es el primer ejercicio de interés compuesto precargado que resuelve la tasa; la calculadora deja vacío el campo `i` y muestra el resultado como tasa efectiva por período.
+- **Valor equivalente con fecha focal**: el Ej. 28 marca el pago único del mes 8 como incógnita, con los tres pagos como obligaciones. La página muestra la línea de tiempo generada por `buildFocalTimeline` y la tabla de traslados.
+- **Datos**: agregados `ejercicio-6` y `ejercicio-7` en `compound-exercises.js`, y `ejercicio-8` en `compound-focal-exercises.js` (fecha focal 29/08/2026, base 360). `exercise-catalog.js` mantiene los `slice()` y suma las nuevas fuentes al final.
+- **Tests**: 3 casos nuevos en `compound-interest.test.js` (Ej 26–28). Total: **43 tests**.
+- **Verificación**: `pnpm build` genera 41 páginas y `pnpm test` pasa 43/43.
