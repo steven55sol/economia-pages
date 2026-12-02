@@ -18,6 +18,10 @@ export const ANNUITY_TIMING = {
 export const ANNUITY_TARGETS = {
   C: { label: 'Valor actual', description: 'Precio de contado o valor hoy.' },
   M: { label: 'Monto acumulado', description: 'Saldo al final del último período.' },
+  R: {
+    label: 'Pago periódico',
+    description: 'Cuota que amortiza un valor actual (crédito o financiamiento).',
+  },
 };
 
 // Factor de anualidad vencida para el valor actual: [1 − (1 + i)^−n] ÷ i.
@@ -37,7 +41,7 @@ function buildTable({ target, R, rate, periods, timing }) {
 
   for (let k = 1; k <= periods; k += 1) {
     const moment = timing === 'anticipada' ? k - 1 : k;
-    const exponent = target === 'C' ? -moment : periods - moment;
+    const exponent = target === 'M' ? periods - moment : -moment;
     const factor = Math.pow(1 + rate, exponent);
 
     rows.push([
@@ -55,16 +59,23 @@ function buildTable({ target, R, rate, periods, timing }) {
 }
 
 export function solveAnnuity(input = {}) {
-  const target = input.target === 'M' ? 'M' : 'C';
+  const target = input.target === 'M' ? 'M' : input.target === 'R' ? 'R' : 'C';
   const timing = input.timing === 'anticipada' ? 'anticipada' : 'vencida';
-  const R = parseNumber(input.R);
+  const parsedR = parseNumber(input.R);
+  const parsedC = parseNumber(input.C);
   const i = parseNumber(input.i);
   const nRaw = parseNumber(input.n);
   const n = Number.isFinite(nRaw) ? Math.round(nRaw) : null;
 
   const errors = {};
 
-  if (!(Number.isFinite(R) && R > 0)) {
+  // Cuando se busca la cuota (target R), el dato conocido es el valor actual C;
+  // cuando se busca C o M, el dato conocido es el pago R.
+  if (target === 'R') {
+    if (!(Number.isFinite(parsedC) && parsedC > 0)) {
+      errors.C = 'Ingresá un valor actual mayor que cero.';
+    }
+  } else if (!(Number.isFinite(parsedR) && parsedR > 0)) {
     errors.R = 'Ingresá un pago mayor que cero.';
   }
   if (!(Number.isFinite(i) && i >= 0)) {
@@ -83,16 +94,27 @@ export function solveAnnuity(input = {}) {
   const factorC = presentFactor(rate, n) * anticipationFactor;
   const factorM = futureFactor(rate, n) * anticipationFactor;
 
-  const C = R * factorC;
+  const C = target === 'R' ? parsedC : parsedR * factorC;
+  const R = target === 'R' ? C / factorC : parsedR;
   const M = R * factorM;
   const totalPaid = R * n;
-  const value = target === 'C' ? C : M;
-  const interest = target === 'C' ? totalPaid - C : M - totalPaid;
+  const value = target === 'C' ? C : target === 'M' ? M : R;
+  const interest = target === 'M' ? M - totalPaid : totalPaid - C;
 
   const rateText = `${formatNumber(i, 6)}%`;
-  const formulaText =
-    target === 'C'
-      ? timing === 'anticipada'
+  let formulaText;
+
+  if (target === 'R') {
+    const divisor = `[1 − (1 + ${formatNumber(rate, 8)})^−${n}]${
+      timing === 'anticipada' ? ` × (1 + ${formatNumber(rate, 8)})` : ''
+    }`;
+    formulaText = `R = C × i ÷ ${divisor} = ${formatMoney(C)} × ${formatNumber(
+      rate,
+      8
+    )} ÷ ${divisor} = ${formatMoney(R)}`;
+  } else if (target === 'C') {
+    formulaText =
+      timing === 'anticipada'
         ? `C = R + R × [1 − (1 + i)^−(n − 1)] ÷ i = ${formatMoney(R)} + ${formatMoney(
             R
           )} × [1 − (1 + ${formatNumber(rate, 8)})^−${n - 1}] ÷ ${formatNumber(
@@ -102,8 +124,10 @@ export function solveAnnuity(input = {}) {
         : `C = R × [1 − (1 + i)^−n] ÷ i = ${formatMoney(R)} × [1 − (1 + ${formatNumber(
             rate,
             8
-          )})^−${n}] ÷ ${formatNumber(rate, 8)} = ${formatMoney(C)}`
-      : timing === 'anticipada'
+          )})^−${n}] ÷ ${formatNumber(rate, 8)} = ${formatMoney(C)}`;
+  } else {
+    formulaText =
+      timing === 'anticipada'
         ? `M = R × [(1 + i)^n − 1] ÷ i × (1 + i) = ${formatMoney(
             R
           )} × [(1 + ${formatNumber(rate, 8)})^${n} − 1] ÷ ${formatNumber(
@@ -114,24 +138,41 @@ export function solveAnnuity(input = {}) {
             rate,
             8
           )})^${n} − 1] ÷ ${formatNumber(rate, 8)} = ${formatMoney(M)}`;
+  }
 
   const steps = [
     `Tasa periódica: i = ${rateText} por período.`,
     `Cantidad de pagos: n = ${n} (anualidad ${ANNUITY_TIMING[timing].label}).`,
-    `Total pagado: $$ ${formatMoney(R)} × ${n} = ${formatMoney(totalPaid)} $$.`,
-    `$$ ${formulaText} $$`,
   ];
 
-  if (target === 'C') {
+  if (target === 'R') {
     steps.push(
-      `Interés incluido en los pagos: $$ ${formatMoney(totalPaid)} - ${formatMoney(C)} = ${formatMoney(
+      `Valor a financiar: $$ C = ${formatMoney(C)} $$.`,
+      `$$ ${formulaText} $$`,
+      `Total pagado: $$ ${formatMoney(R)} × ${n} = ${formatMoney(totalPaid)} $$.`,
+      `Interés total: $$ ${formatMoney(totalPaid)} - ${formatMoney(C)} = ${formatMoney(
         interest
       )} $$.`
     );
   } else {
     steps.push(
-      `Interés ganado: $$ ${formatMoney(M)} - ${formatMoney(totalPaid)} = ${formatMoney(interest)} $$.`
+      `Total pagado: $$ ${formatMoney(R)} × ${n} = ${formatMoney(totalPaid)} $$.`,
+      `$$ ${formulaText} $$`
     );
+
+    if (target === 'C') {
+      steps.push(
+        `Interés incluido en los pagos: $$ ${formatMoney(totalPaid)} - ${formatMoney(
+          C
+        )} = ${formatMoney(interest)} $$.`
+      );
+    } else {
+      steps.push(
+        `Interés ganado: $$ ${formatMoney(M)} - ${formatMoney(totalPaid)} = ${formatMoney(
+          interest
+        )} $$.`
+      );
+    }
   }
 
   return {
@@ -139,6 +180,7 @@ export function solveAnnuity(input = {}) {
     target,
     timing,
     R,
+    C,
     i,
     n,
     rate,
@@ -150,7 +192,9 @@ export function solveAnnuity(input = {}) {
       note:
         target === 'C'
           ? `Equivale a ${n} pagos de ${formatMoney(R)} con interés del ${rateText} por período.`
-          : `Saldo al cabo de ${n} períodos con aportes de ${formatMoney(R)} e interés del ${rateText} por período.`,
+          : target === 'M'
+            ? `Saldo al cabo de ${n} períodos con aportes de ${formatMoney(R)} e interés del ${rateText} por período.`
+            : `Cuota que amortiza ${formatMoney(C)} en ${n} pagos con interés del ${rateText} por período.`,
     },
     summary: {
       totalPaid,

@@ -69,6 +69,41 @@ describe('solveAnnuity – Anualidades', () => {
     assert.equal(result.values.M, 2000);
   });
 
+  // Ejercicio 34: 24 depósitos mensuales vencidos de $300 al 9% nominal anual
+  // capitalizable mensual (i = 0,75% mensual).
+  // M = 300 × [(1,0075)^24 − 1] ÷ 0,0075 ≈ 7.856,54; interés ≈ 656,54.
+  it('Ej 34: monto acumulado de una anualidad cierta vencida', () => {
+    const result = solveAnnuity({
+      target: 'M',
+      R: 300,
+      i: 0.75,
+      n: 24,
+      timing: 'vencida',
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.values.M, 7856.54, 'M', 2);
+    assertApprox(result.values.totalPaid, 7200, 'total depositado', 2);
+    assertApprox(result.values.interest, 656.54, 'interés', 2);
+  });
+
+  // Ejercicio 35: auto de $18.000 con 20% de enganche; saldo C = 14.400 a 36
+  // mensualidades vencidas al 12% nominal anual capitalizable mensual (i = 1%).
+  // R = 14.400 × 0,01 ÷ [1 − 1,01^−36] ≈ 478,29; interés total ≈ 2.818,30.
+  it('Ej 35: cuota de un crédito a partir del valor actual', () => {
+    const result = solveAnnuity({
+      target: 'R',
+      C: 14400,
+      i: 1,
+      n: 36,
+      timing: 'vencida',
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.R, 478.29, 'R', 2);
+    assertApprox(result.values.C, 14400, 'C', 2);
+    assertApprox(result.values.totalPaid, 17218.3, 'total pagado', 2);
+    assertApprox(result.values.interest, 2818.3, 'interés total', 2);
+  });
+
   it('devuelve error cuando faltan datos válidos', () => {
     const result = solveAnnuity({ target: 'C', R: 0, i: -1, n: 0 });
     assert.equal(result.ok, false);

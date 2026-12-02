@@ -21,7 +21,7 @@ const timingOptions = Object.entries(ANNUITY_TIMING);
 const inputBoxClass =
   'mt-2 flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white transition focus-within:border-ochre focus-within:ring-2 focus-within:ring-ochre/20 data-[invalid=true]:border-red-400 data-[invalid=true]:ring-2 data-[invalid=true]:ring-red-100';
 const inputClass =
-  'w-full border-0 bg-transparent px-3 py-2.5 text-sm tabular-nums text-ink outline-none placeholder:text-slate-400';
+  'w-full border-0 bg-transparent px-3 py-2.5 text-sm tabular-nums text-ink outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500';
 const selectClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink outline-none transition focus:border-ochre focus:ring-2 focus:ring-ochre/20';
 const fieldLabelClass = 'text-sm font-medium text-slate-700';
@@ -92,7 +92,7 @@ const fieldValue = (value, options) => {
       <div class="border-b border-slate-200 px-5 py-5 sm:px-6">
         <h3 class="font-display text-2xl text-ink">Calculadora de anualidades</h3>
         <p class="mt-1 text-sm text-slate-500">
-          Cargá el pago, la tasa del período y la cantidad de pagos.
+          Cargá el pago (o el valor actual si querés calcular la cuota), la tasa del período y la cantidad de pagos.
         </p>
       </div>
 
@@ -101,7 +101,7 @@ const fieldValue = (value, options) => {
           <legend class="text-sm font-semibold text-slate-900">
             ¿Qué querés calcular?
           </legend>
-          <div class="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Variable a calcular">
+          <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Variable a calcular">
             {targetOptions.map(([value, config]) => (
               <button
                 type="button"
@@ -133,6 +133,25 @@ const fieldValue = (value, options) => {
               />
             </div>
             <p id="an-error-R" data-error="R" class="mt-1.5 hidden text-xs text-red-600"></p>
+          </div>
+
+          <div>
+            <label for="an-C" class={fieldLabelClass}>Valor actual o saldo a financiar (C)</label>
+            <div class={`${inputBoxClass} mt-2`}>
+              <span class="pl-3 text-sm text-slate-500" aria-hidden="true">US$</span>
+              <input
+                id="an-C"
+                data-field="C"
+                value={fieldValue(initialValues.C, moneyInputOptions)}
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0"
+                aria-describedby="an-error-C"
+                class={inputClass}
+              />
+            </div>
+            <p id="an-error-C" data-error="C" class="mt-1.5 hidden text-xs text-red-600"></p>
           </div>
 
           <div>
@@ -243,8 +262,12 @@ const fieldValue = (value, options) => {
           <dd class="mt-1">M = R × [(1 + i)<sup>n</sup> − 1] ÷ i</dd>
         </div>
         <div>
+          <dt class="font-semibold text-ink">Pago periódico (vencida)</dt>
+          <dd class="mt-1">R = C × i ÷ [1 − (1 + i)<sup>−n</sup>]</dd>
+        </div>
+        <div>
           <dt class="font-semibold text-ink">Anticipada</dt>
-          <dd class="mt-1">Cada resultado se multiplica por (1 + i), porque los pagos se adelantan un período.</dd>
+          <dd class="mt-1">C y M se multiplican por (1 + i) y la cuota R se divide por (1 + i), porque los pagos se adelantan un período.</dd>
         </div>
       </dl>
       <p class="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
@@ -267,6 +290,13 @@ const fieldValue = (value, options) => {
       <p data-results-target class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
         Valor actual
       </p>
+    </div>
+
+    <div class="mt-6 rounded-xl border border-slate-200 bg-white px-5 py-5">
+      <p class="text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">
+        Diagrama de flujos
+      </p>
+      <div data-annuity-diagram class="mt-4"></div>
     </div>
 
     <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[0.85fr_1.15fr]">
@@ -346,12 +376,17 @@ const fieldValue = (value, options) => {
     setFieldValue,
   } from '../scripts/calculator-ui.js';
   import { setMathBlock } from '../scripts/math-text.js';
+  import { renderAnnuityTimeline } from '../scripts/annuity-timeline.js';
   import { annuityExercises } from '../data/annuity-exercises.js';
 
   const root = document.querySelector('[data-annuity-calculator]');
 
   if (root) {
     const exercises = annuityExercises;
+    const moneyInputOptions = {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    };
     const initialExerciseId = root.dataset.initialExercise || exercises[0]?.id;
     const forcedTitle = root.dataset.exerciseTitle || null;
     const initialExercise =
@@ -382,16 +417,19 @@ const fieldValue = (value, options) => {
     const formulaText = root.querySelector('[data-formula-text]');
     const stepsList = root.querySelector('[data-steps]');
     const tableContainer = root.querySelector('[data-table]');
+    const diagram = root.querySelector('[data-annuity-diagram]');
     const inputSummary = root.querySelector('[data-input-summary]');
 
     const fields = {
       R: root.querySelector('[data-field="R"]'),
+      C: root.querySelector('[data-field="C"]'),
       i: root.querySelector('[data-field="i"]'),
       n: root.querySelector('[data-field="n"]'),
     };
 
     const errorElements = {
       R: root.querySelector('[data-error="R"]'),
+      C: root.querySelector('[data-error="C"]'),
       i: root.querySelector('[data-error="i"]'),
       n: root.querySelector('[data-error="n"]'),
     };
@@ -405,11 +443,17 @@ const fieldValue = (value, options) => {
     });
 
     const state = {
-      target: initialExercise?.target === 'M' ? 'M' : 'C',
+      target:
+        initialExercise?.target === 'M' || initialExercise?.target === 'R'
+          ? initialExercise.target
+          : 'C',
       baseline: null,
       lastResult: null,
       hasCalculated: false,
     };
+
+    const normalizeTarget = (target) =>
+      target === 'M' || target === 'R' ? target : 'C';
 
     function announce(message) {
       if (liveStatus) liveStatus.textContent = message;
@@ -428,7 +472,7 @@ const fieldValue = (value, options) => {
     }
 
     function setTarget(target) {
-      state.target = target === 'M' ? 'M' : 'C';
+      state.target = normalizeTarget(target);
       targetButtons.forEach((button) => {
         button.setAttribute(
           'aria-pressed',
@@ -438,10 +482,19 @@ const fieldValue = (value, options) => {
       if (resultsTarget) {
         resultsTarget.textContent = ANNUITY_TARGETS[state.target].label;
       }
+      updateFieldAvailability();
+    }
+
+    // Al buscar la cuota (R), el dato de entrada es C; en los demás casos, C se calcula.
+    function updateFieldAvailability() {
+      const solvingPayment = state.target === 'R';
+      if (fields.R) fields.R.disabled = solvingPayment;
+      if (fields.C) fields.C.disabled = !solvingPayment;
     }
 
     function setFields(values) {
-      setFieldValue(fields.R, values?.R ?? null);
+      setFieldValue(fields.R, values?.R ?? null, moneyInputOptions);
+      setFieldValue(fields.C, values?.C ?? null, moneyInputOptions);
       setFieldValue(fields.i, values?.i ?? null);
       setFieldValue(fields.n, values?.n ?? null);
       if (values?.timing && timingSelect) timingSelect.value = values.timing;
@@ -464,6 +517,7 @@ const fieldValue = (value, options) => {
       return {
         target: state.target,
         R: readFieldValue(fields.R),
+        C: readFieldValue(fields.C),
         i: readFieldValue(fields.i),
         n: readFieldValue(fields.n),
         timing: timingSelect?.value ?? 'vencida',
@@ -483,13 +537,24 @@ const fieldValue = (value, options) => {
 
       setMathBlock(formulaText, result.formulaText);
       renderStepsList(stepsList, result.steps);
+      renderAnnuityTimeline(diagram, result);
       renderTable(tableContainer, result.table.columns, result.table.rows);
-      renderInputSummary(inputSummary, [
-        ['Pago (R)', formatMoney(result.R)],
-        ['Tasa del período', `${result.i}%`],
-        ['Pagos (n)', String(result.n)],
-        ['Modalidad', ANNUITY_TIMING[result.timing].label],
-      ]);
+      renderInputSummary(
+        inputSummary,
+        result.target === 'R'
+          ? [
+              ['Monto financiado (C)', formatMoney(result.C)],
+              ['Tasa del período', `${result.i}%`],
+              ['Pagos (n)', String(result.n)],
+              ['Modalidad', ANNUITY_TIMING[result.timing].label],
+            ]
+          : [
+              ['Pago (R)', formatMoney(result.R)],
+              ['Tasa del período', `${result.i}%`],
+              ['Pagos (n)', String(result.n)],
+              ['Modalidad', ANNUITY_TIMING[result.timing].label],
+            ]
+      );
 
       results.hidden = false;
       resultsEmpty.hidden = true;
@@ -509,6 +574,15 @@ const fieldValue = (value, options) => {
 
       state.lastResult = result;
       state.hasCalculated = true;
+
+      // Reflejamos en los campos el valor que acaba de resolver el motor:
+      // la cuota cuando se busca R y el valor actual cuando se busca C o M.
+      if (result.target === 'R' && fields.R) {
+        setFieldValue(fields.R, result.R, moneyInputOptions);
+      } else if (fields.C) {
+        setFieldValue(fields.C, result.values.C, moneyInputOptions);
+      }
+
       renderResult(result);
 
       if (!silent) {

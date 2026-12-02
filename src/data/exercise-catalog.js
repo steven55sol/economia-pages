@@ -71,7 +71,8 @@ const unitSources = {
       topicId: 'anualidades',
       topic: 'Anualidades',
       page: 'anualidades',
-      exercises: annuityExercises,
+      // El ejercicio 34 se agrega al final para no mover las URLs.
+      exercises: annuityExercises.slice(0, 2),
     },
     {
       topicId: 'interes-compuesto',
@@ -114,6 +115,24 @@ const unitSources = {
       topic: 'Gradientes',
       page: 'interes-compuesto-focal',
       exercises: [compoundFocalExercises[5]],
+    },
+    {
+      topicId: 'gradientes',
+      topic: 'Gradientes',
+      page: 'interes-compuesto-focal',
+      exercises: [compoundFocalExercises[6]],
+    },
+    {
+      topicId: 'anualidades',
+      topic: 'Anualidades',
+      page: 'anualidades',
+      exercises: [annuityExercises[2]],
+    },
+    {
+      topicId: 'anualidades',
+      topic: 'Anualidades',
+      page: 'anualidades',
+      exercises: [annuityExercises[3]],
     },
   ],
 };

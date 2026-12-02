@@ -70,10 +70,12 @@ economia-app/
 │   │   ├── compound-interest-charts.js # Gráficos del calculador de interés compuesto
 │   │   ├── discount-charts.js          # Gráficos del calculador de descuento
 │   │   ├── financial-timeline.js       # Diagrama SVG de línea de tiempo financiera
+│   │   ├── annuity-timeline.js         # Diagrama SVG de flujos de una anualidad
 │   │   └── tests/               # Tests unitarios (node --test)
 │   │       ├── simple-interest.test.js
 │   │       ├── compound-interest.test.js
 │   │       ├── annuity.test.js
+│   │       ├── annuity-timeline.test.js
 │   │       ├── discount.test.js
 │   │       ├── exercise-catalog.test.js
 │   │       ├── formula-latex.test.js
@@ -124,7 +126,7 @@ Hay cuatro componentes de calculadora, cada uno un `.astro`:
 
 `CompoundFocalCalculator.astro` es un envoltorio mínimo (`<SimpleInterestCalculator {...props} focalEngine="compound" />`) para que la página del ejercicio elija la calculadora sin duplicar el componente.
 
-`AnnuityCalculator.astro` calcula el valor actual (`C`) o el monto acumulado (`M`) de una anualidad simple a partir del pago `R`, la tasa del período `i`, la cantidad de pagos `n` y el momento de los pagos (`vencida` o `anticipada`).
+`AnnuityCalculator.astro` calcula el valor actual (`C`), el monto acumulado (`M`) o la cuota (`R`) de una anualidad simple. Para `C` y `M` parte del pago `R`; para `R` parte del valor actual `C` (por ejemplo, el saldo de un crédito). En todos los casos usa la tasa del período `i`, la cantidad de pagos `n` y el momento de los pagos (`vencida` o `anticipada`). Los resultados se acompañan de un diagrama SVG de flujos (`annuity-timeline.js`): una flecha por pago y una flecha azul para `C` (hoy) o `M` (al final).
 
 ### Fórmulas de los procedimientos con KaTeX
 
@@ -151,8 +153,8 @@ Cuando `exerciseId` está definido, la calculadora lee `root.dataset.initialExer
 
 Los ejercicios se generan estáticamente desde `src/data/exercise-catalog.js`:
 
-- **32 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
-- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-32`.
+- **35 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
+- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-35`.
 - La página `[unit]/ejercicios/[slug].astro` selecciona la calculadora correcta según `exercise.page`.
 
 | Fuente | `page` | Ejercicios |
@@ -160,8 +162,8 @@ Los ejercicios se generan estáticamente desde `src/data/exercise-catalog.js`:
 | `exercises.js` | `interes-simple` | 1–7, 10–12, 16–17, 29–31 |
 | `discount-exercises.js` | `descuento-simple` | 8–9 |
 | `compound-exercises.js` | `interes-compuesto` | 13–15, 23–24, 26–27 |
-| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25, 28, 32 |
-| `annuity-exercises.js` | `anualidades` | 21–22 |
+| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25, 28, 32–33 |
+| `annuity-exercises.js` | `anualidades` | 21–22, 34, 35 |
 
 Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `movements`, tasa y, en el caso compuesto, `rateBasis`/`frequency`). Los movimientos con `unknown: true` son la incógnita: puede haber una o varias (por ejemplo, dos retiros iguales) y todas se resuelven con el mismo valor.
 
@@ -171,7 +173,7 @@ Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `mov
 
 ```bash
 pnpm dev       # Servidor de desarrollo
-pnpm build     # Build de producción (45 páginas)
+pnpm build     # Build de producción (48 páginas)
 pnpm preview   # Previsualizar el build
 pnpm test      # Tests unitarios (node --test)
 ```
@@ -183,14 +185,15 @@ Los tests se ubican en `src/scripts/tests/` y usan `node:test` y `node:assert` n
 Cubren:
 
 - `simple-interest.test.js` — 13 casos de `solveExercise` y `solveFocalSimple` (Ej 1–7, Ej 11–12, Ej 29–31 + validación de errores)
-- `compound-interest.test.js` — 14 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–28 y 32 + validación de errores)
-- `annuity.test.js` — 5 casos de `solveAnnuity` (valor actual y monto, vencida y anticipada, tasa cero + validación de errores)
+- `compound-interest.test.js` — 15 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–28 y 32–33 + validación de errores)
+- `annuity.test.js` — 7 casos de `solveAnnuity` (Ej 1–4 del motor y Ej 34–35: valor actual, monto, cuota, vencida y anticipada, tasa cero + validación de errores)
+- `annuity-timeline.test.js` — 3 casos del diagrama SVG (pagos vencidos y anticipados, rotulación de C/M y caso sin datos)
 - `discount.test.js` — 4 casos de `solveDiscount` (Ej 1–2, verificación cruzada + validación de errores)
 - `exercise-catalog.test.js` — 6 casos de integridad del catálogo (conteo, numeración, slugs, duplicados, páginas válidas, configuración focal)
 - `formula-latex.test.js` — 2 casos (cobertura y validez del LaTeX de teoría)
 - `formula-to-latex.test.js` — 3 casos (conversión de montos, logaritmos y validez del LaTeX en KaTeX)
 
-Total: **47 tests**.
+Total: **53 tests**.
 
 Ejecutar manualmente:
 
@@ -334,3 +337,35 @@ $env:PATH = "C:\Users\Alex\AppData\Roaming\fnm\node-versions\v24.22.3\installati
 - **Datos**: `ejercicio-9` en `compound-focal-exercises.js`, con tasa `efectiva_anual`, `frequency: 'anual'` y base 360 (pagos a 360, 720, 1080, 1440 y 1800 días). Nueva fuente `gradientes` al final de `unitSources`.
 - **Tests**: 1 caso nuevo en `compound-interest.test.js` (Ej 32). Total: **47 tests**.
 - **Verificación**: `pnpm build` genera 45 páginas y `pnpm test` pasa 47/47.
+
+### Sesión 10
+
+- **Ejercicio nuevo (1)**: variante del Ej. 32 con el enunciado de la empresa tecnológica y sus equipos informáticos. Mismos desembolsos (1.000, 1.200, 1.400, 1.600 y 1.800 USD) y misma tasa (10% efectivo anual), así que el valor actual vuelve a ser **≈ $5.163,15**.
+- **Decisión**: se conserva el Ej. 32 (mantenimiento) y se agrega el Ej. 33 como página independiente, a pedido del usuario, para que el listado refleje ambos enunciados.
+- **Datos**: `ejercicio-10` en `compound-focal-exercises.js`, con la misma estructura de fecha focal (base 360) y una nueva fuente `gradientes` al final de `unitSources`.
+- **Tests**: 1 caso nuevo en `compound-interest.test.js` (Ej 33). Total: **48 tests**.
+- **Verificación**: `pnpm build` genera 46 páginas y `pnpm test` pasa 48/48.
+
+### Sesión 11
+
+- **Ejercicio nuevo (1)**: ahorro para una laptop con 24 depósitos mensuales vencidos de $300 al 9% nominal anual capitalizable mensualmente. Monto acumulado **$7.856,54**, total depositado $7.200 e interés ganado **$656,54**.
+- **Anualidad cierta y vencida**: la tasa nominal se convierte a periódica (i = 9% ÷ 12 = 0,75% mensual) y se usa `M = R × [(1 + i)^n − 1] ÷ i`.
+- **Datos**: `ejercicio-3` en `annuity-exercises.js`; como `ExerciseCatalog` consumía el arreglo completo, la fuente original de anualidades pasa a `annuityExercises.slice(0, 2)` y el Ej. 34 se agrega en una fuente nueva al final de `unitSources` para conservar las URLs 21–22.
+- **Tests**: 1 caso nuevo en `annuity.test.js` (Ej 34: M, total depositado e interés). Total: **49 tests**.
+- **Verificación**: `pnpm build` genera 47 páginas y `pnpm test` pasa 49/49. Las fórmulas del procedimiento renderizan en KaTeX sin errores y la página precarga R = 300, i = 0,75, n = 24 con modalidad vencida.
+
+### Sesión 12
+
+- **Ejercicio nuevo (1)**: crédito de auto de $18.000 con 20% de enganche ($3.600) y saldo de $14.400 financiado en 36 mensualidades vencidas al 12% nominal anual capitalizable mensualmente (i = 1% mensual). Cuota **$478,29**, total pagado **$17.218,30** e interés total **$2.818,30**.
+- **Motor de anualidades**: `solveAnnuity` ahora acepta `target: 'R'` para despejar la cuota a partir del valor actual `C` (`R = C × i ÷ [1 − (1 + i)^−n]`), con el mismo tratamiento de anualidad vencida/anticipada. Se agregó `R` a `ANNUITY_TARGETS` y se ajustó la tabla pago por pago para descontar los pagos cuando el objetivo es `R`.
+- **Calculadora**: `AnnuityCalculator.astro` incorpora el campo `C` y el botón "Pago periódico"; el campo que actúa como incógnita se deshabilita y, al calcular, se completa con el valor resuelto. La fuente original de anualidades sigue en `annuityExercises.slice(0, 2)` y el Ej. 35 se agrega en una fuente nueva al final de `unitSources` para conservar las URLs 21–22 y 34.
+- **Tests**: 1 caso nuevo en `annuity.test.js` (Ej 35: R, C, total pagado e interés). Total: **50 tests**.
+- **Verificación**: `pnpm build` genera 48 páginas y `pnpm test` pasa 50/50. La página precarga C = 14.400, i = 1, n = 36 y modalidad vencida; la suma de la tabla de pagos descontados coincide con el saldo financiado y las fórmulas renderizan sin errores de KaTeX.
+
+### Sesión 13
+
+- **Diagrama de flujos de anualidades**: nuevo `src/scripts/annuity-timeline.js` que genera un SVG con un pago por período (flechas hacia abajo), el eje de períodos y el valor equivalente (flecha hacia arriba): `C` hoy para los objetivos `C` y `R`, o `M` al final para el objetivo `M`.
+- **Integración**: `AnnuityCalculator.astro` muestra el diagrama en la tarjeta "Diagrama de flujos" dentro de los resultados. Aplica a todos los ejercicios de anualidades (21, 22, 34 y 35) y se actualiza al calcular.
+- **Escalabilidad**: con muchas cuotas (24 o 36) se rotulan los períodos cada 2 o 3 y las flechas se mantienen legibles; el SVG usa `min-w-[680px]` con scroll horizontal en pantallas chicas.
+- **Tests**: nuevo `annuity-timeline.test.js` (pagos vencidos/anticipados, rótulos de `C`/`M` y caso sin datos). Total: **53 tests**.
+- **Verificación**: `pnpm test` pasa 53/53 y `pnpm build` genera 48 páginas.

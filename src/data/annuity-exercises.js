@@ -31,4 +31,36 @@ export const annuityExercises = [
       timing: 'anticipada',
     },
   },
+  {
+    id: 'ejercicio-3',
+    title: 'Ejercicio 3',
+    statement:
+      'Un estudiante decide ahorrar para comprar una laptop: depositará $300 al final de cada mes durante 2 años (24 depósitos) en una cuenta que paga 9% anual capitalizable mensualmente. Las fechas de inicio y fin están fijadas desde hoy (anualidad cierta). ¿Cuánto tendrá acumulado al final del mes 24 y cuánto ganó de intereses?',
+    note: 'Tasa nominal anual del 9% capitalizable mensualmente: i = 9% ÷ 12 = 0,75% por mes. Anualidad cierta y vencida (24 depósitos al final de cada mes). M = R × [(1 + i)^n − 1] ÷ i = $300 × [(1,0075)^24 − 1] ÷ 0,0075 ≈ $7.856,54. Interés ganado = M − 24 × $300 = 7.856,54 − 7.200 = $656,54.',
+    target: 'M',
+    yearDays: 360,
+    currency: 'USD',
+    data: {
+      R: 300,
+      i: 0.75,
+      n: 24,
+      timing: 'vencida',
+    },
+  },
+  {
+    id: 'ejercicio-4',
+    title: 'Ejercicio 4',
+    statement:
+      'Se compra un auto de $18.000. Se paga 20% de enganche el día de la compra y el saldo se financia con 36 mensualidades iguales vencidas, con interés del 12% anual capitalizable mensualmente. Fecha de inicio y fecha final conocidas (anualidad cierta). Calcule la mensualidad R y el interés total que se paga.',
+    note: 'Enganche: 20% de $18.000 = $3.600. Saldo a financiar: C = 18.000 − 3.600 = $14.400. Tasa: i = 12% ÷ 12 = 1% mensual. Anualidad cierta y vencida: R = C × i ÷ [1 − (1 + i)^−n] = 14.400 × 0,01 ÷ [1 − (1,01)^−36] ≈ $478,29. Total pagado = 478,29 × 36 ≈ $17.218,30; interés total ≈ $2.818,30.',
+    target: 'R',
+    yearDays: 360,
+    currency: 'USD',
+    data: {
+      C: 14400,
+      i: 1,
+      n: 36,
+      timing: 'vencida',
+    },
+  },
 ];
