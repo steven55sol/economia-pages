@@ -274,6 +274,33 @@ describe('solveCompound – Interés Compuesto', () => {
     );
   });
 
+  // Ejercicio 32: gradiente de mantenimiento 1.000, 1.200, 1.400, 1.600 y 1.800
+  // al final de los años 1 a 5, al 10% efectivo anual. Valor actual:
+  // 1.000/1,1 + 1.200/1,1² + 1.400/1,1³ + 1.600/1,1⁴ + 1.800/1,1⁵ ≈ 5.163,15
+  it('Ej 32: calcula el valor actual de una serie gradiente', () => {
+    const result = solveFocalDate({
+      rate: 10,
+      rateBasis: 'efectiva_anual',
+      frequency: 'anual',
+      yearDays: 360,
+      focalDate: '2026-01-01',
+      movements: [
+        { type: 'pago', date: '2026-12-27', amount: 1000 },
+        { type: 'pago', date: '2027-12-22', amount: 1200 },
+        { type: 'pago', date: '2028-12-16', amount: 1400 },
+        { type: 'pago', date: '2029-12-11', amount: 1600 },
+        { type: 'pago', date: '2030-12-06', amount: 1800 },
+        { type: 'inversion', date: '2026-01-01', amount: null, unknown: true },
+      ],
+    });
+    assert.equal(result.ok, true, 'Debe resolver sin errores');
+    assertApprox(result.summary.unknownAmount, 5163.15, 'valor actual', 2);
+    const periods = result.movements
+      .slice(0, 5)
+      .map((movement) => Math.abs(Math.round(movement.periods)));
+    assert.deepEqual(periods, [1, 2, 3, 4, 5]);
+  });
+
   it('devuelve error cuando faltan campos requeridos', () => {
     const result = solveCompound({
       target: 'M',

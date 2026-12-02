@@ -151,8 +151,8 @@ Cuando `exerciseId` está definido, la calculadora lee `root.dataset.initialExer
 
 Los ejercicios se generan estáticamente desde `src/data/exercise-catalog.js`:
 
-- **31 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
-- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-31`.
+- **32 ejercicios** en total, agrupados en 5 páginas de calculadora (`interes-simple`, `descuento-simple`, `interes-compuesto`, `interes-compuesto-focal` y `anualidades`).
+- Rutas: `/unidad-1/ejercicios/ejercicio-1` … `/unidad-1/ejercicios/ejercicio-32`.
 - La página `[unit]/ejercicios/[slug].astro` selecciona la calculadora correcta según `exercise.page`.
 
 | Fuente | `page` | Ejercicios |
@@ -160,7 +160,7 @@ Los ejercicios se generan estáticamente desde `src/data/exercise-catalog.js`:
 | `exercises.js` | `interes-simple` | 1–7, 10–12, 16–17, 29–31 |
 | `discount-exercises.js` | `descuento-simple` | 8–9 |
 | `compound-exercises.js` | `interes-compuesto` | 13–15, 23–24, 26–27 |
-| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25, 28 |
+| `compound-focal-exercises.js` | `interes-compuesto-focal` | 18–20, 25, 28, 32 |
 | `annuity-exercises.js` | `anualidades` | 21–22 |
 
 Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `movements`, tasa y, en el caso compuesto, `rateBasis`/`frequency`). Los movimientos con `unknown: true` son la incógnita: puede haber una o varias (por ejemplo, dos retiros iguales) y todas se resuelven con el mismo valor.
@@ -171,7 +171,7 @@ Los ejercicios con `mode: 'focal'` declaran un objeto `focal` (`focalDate`, `mov
 
 ```bash
 pnpm dev       # Servidor de desarrollo
-pnpm build     # Build de producción (44 páginas)
+pnpm build     # Build de producción (45 páginas)
 pnpm preview   # Previsualizar el build
 pnpm test      # Tests unitarios (node --test)
 ```
@@ -183,14 +183,14 @@ Los tests se ubican en `src/scripts/tests/` y usan `node:test` y `node:assert` n
 Cubren:
 
 - `simple-interest.test.js` — 13 casos de `solveExercise` y `solveFocalSimple` (Ej 1–7, Ej 11–12, Ej 29–31 + validación de errores)
-- `compound-interest.test.js` — 13 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–28 + validación de errores)
+- `compound-interest.test.js` — 14 casos de `solveCompound` y `solveFocalDate` (Ej 1–3, ecuaciones de valor 4–6, Ej 23–28 y 32 + validación de errores)
 - `annuity.test.js` — 5 casos de `solveAnnuity` (valor actual y monto, vencida y anticipada, tasa cero + validación de errores)
 - `discount.test.js` — 4 casos de `solveDiscount` (Ej 1–2, verificación cruzada + validación de errores)
 - `exercise-catalog.test.js` — 6 casos de integridad del catálogo (conteo, numeración, slugs, duplicados, páginas válidas, configuración focal)
 - `formula-latex.test.js` — 2 casos (cobertura y validez del LaTeX de teoría)
 - `formula-to-latex.test.js` — 3 casos (conversión de montos, logaritmos y validez del LaTeX en KaTeX)
 
-Total: **46 tests**.
+Total: **47 tests**.
 
 Ejecutar manualmente:
 
@@ -326,3 +326,11 @@ $env:PATH = "C:\Users\Alex\AppData\Roaming\fnm\node-versions\v24.22.3\installati
 - **Fórmulas**: los pasos del Ej. 29 (`i = I ÷ (C × n)`) y del Ej. 31 se renderizan con KaTeX; se revisaron 21 fórmulas sin errores.
 - **Tests**: 3 casos nuevos en `simple-interest.test.js` (Ej 29–31). Total: **46 tests**.
 - **Verificación**: `pnpm build` genera 44 páginas y `pnpm test` pasa 46/46.
+
+### Sesión 9
+
+- **Ejercicio nuevo (1)**: gradiente aritmético de mantenimiento (1.000 USD al final del año 1, +200 anual durante 5 años, tasa 10% anual). Valor actual ≈ **$5.163,15**.
+- **Modelado**: se resolvió con el motor de fecha focal compuesta (`mode: 'focal'`), con los cinco pagos como egresos y el valor actual como inversión incógnita en la fecha focal. La página muestra la línea de tiempo con los pagos crecientes y la tabla de descuento.
+- **Datos**: `ejercicio-9` en `compound-focal-exercises.js`, con tasa `efectiva_anual`, `frequency: 'anual'` y base 360 (pagos a 360, 720, 1080, 1440 y 1800 días). Nueva fuente `gradientes` al final de `unitSources`.
+- **Tests**: 1 caso nuevo en `compound-interest.test.js` (Ej 32). Total: **47 tests**.
+- **Verificación**: `pnpm build` genera 45 páginas y `pnpm test` pasa 47/47.

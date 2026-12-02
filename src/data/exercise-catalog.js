@@ -109,6 +109,12 @@ const unitSources = {
       page: 'interes-simple',
       exercises: [simpleInterestExercises[14]],
     },
+    {
+      topicId: 'gradientes',
+      topic: 'Gradientes',
+      page: 'interes-compuesto-focal',
+      exercises: [compoundFocalExercises[5]],
+    },
   ],
 };
 
